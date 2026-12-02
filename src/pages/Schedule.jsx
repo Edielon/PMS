@@ -58,6 +58,7 @@ import { convertLegacyActivities } from '../lib/cpm/migrate';
 import { ScheduleSettings } from './schedule/ScheduleSettings';
 import { Validation } from './schedule/Validation';
 import { FragnetLibrary } from './schedule/FragnetLibrary';
+import { GeneratorWizard, GenerationReport } from './schedule/GeneratorWizard';
 import { PredecessorEditor, predecessorError } from './schedule/PredecessorEditor';
 import { CheckBadge, ColumnPicker, CritTag, FinishLine, FloatValue, cpmCols, useCpmColumns } from './schedule/CpmColumns';
 
@@ -153,7 +154,7 @@ export const validateActivity = (v) => {
   return e;
 };
 export function SchedulePage() {
-  const { C, db, update, guard, toast, confirm, log, user, intent, clearIntent, openRec, can, rd } = useApp();
+  const { C, db, update, guard, toast, confirm, log, user, intent, clearIntent, openRec, can, rd, nav } = useApp();
   const [tab, setTab] = useState('table');
   const [q, setQ] = useState('');
   const [fSt, setFSt] = useState('');
@@ -165,6 +166,8 @@ export function SchedulePage() {
   const [progress, setProgress] = useState(null);
   const [cpmShown, toggleCpm] = useCpmColumns();
   const [settings, setSettings] = useState(false);
+  const [wizard, setWizard] = useState(false);
+  const [genReport, setGenReport] = useState(null);
   useEffect(() => {
     if (!C || !C.cpm || C.cpmStale || !C.cpm.ok) return;
     const P0 = C.P;
@@ -178,6 +181,7 @@ export function SchedulePage() {
     if (!intent) return;
     if (intent.open) setSel(intent.open);
     if (intent.tab) setTab(intent.tab);
+    if (intent.genReport) setGenReport(intent.genReport);
     if (intent.action === 'add') startAdd(false);
     if (intent.action === 'progress')
       setProgress({
@@ -236,6 +240,7 @@ export function SchedulePage() {
         });
       else {
         const a = d.activities.find((x) => x.id === id);
+        if (a.generated) a.userEdited = true;
         Object.assign(a, {
           wbs: v.wbs,
           name: v.name,
@@ -419,6 +424,11 @@ export function SchedulePage() {
             <Btn icon="Milestone" onClick={() => startAdd(true)}>
               Create milestone
             </Btn>
+            {can('Schedule', 'c') && (
+              <Btn icon="Wand2" onClick={() => setWizard(true)}>
+                Generate schedule
+              </Btn>
+            )}
             <Btn v="primary" icon="Plus" onClick={() => startAdd(false)}>
               Add activity
             </Btn>
@@ -628,6 +638,15 @@ export function SchedulePage() {
         submitLabel={form && form.mode === 'add' ? 'Add to schedule' : 'Save changes'}
       />
       {progress && <ProgressModal C={C} initId={progress.id} onClose={() => setProgress(null)} />}
+      <GeneratorWizard
+        open={wizard}
+        onClose={() => setWizard(false)}
+        onDone={(r) => {
+          setWizard(false);
+          nav('schedule', { genReport: r });
+        }}
+      />
+      <GenerationReport report={genReport} onClose={() => setGenReport(null)} />
       <ScheduleSettings open={settings} onClose={() => setSettings(false)} P={P} update={update} log={log} toast={toast} guard={guard} />
     </div>
   );
@@ -968,6 +987,16 @@ export function ActivityPanel({ id, onClose, onEdit }) {
               ['Baseline total float', bTF == null ? 'No baseline' : <FloatValue v={bTF} />],
               ['Float erosion', C.erosion[a.id] == null ? 'n/a' : `${C.erosion[a.id]} working days`],
               ['Critical path', <CritTag a={a} />],
+              ...(a.generated
+                ? [
+                    ['Source fragnet', `${a.sourceFragnetId}:${a.sourceCode} (library ${a.libraryVersion})`],
+                    ['Instance', a.instanceKey],
+                    [
+                      'Quantity and rate used',
+                      a.quantity != null ? `${a.quantity} ${a.unit} at ${a.rateUsed} ${a.unit}/crew-day × ${a.crewsUsed} crew(s)` : `Fixed duration${a.basis ? ` (basis: ${a.basis})` : ''}`,
+                    ],
+                  ]
+                : []),
               ['Planned progress', pct(a.planned, 1)],
               ['Actual progress', `${a.actual}%`],
               ['Schedule variance', pts(a.sv)],
