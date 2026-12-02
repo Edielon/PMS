@@ -1,4 +1,5 @@
 /* PMS — Project Monitoring System. Schedule module: table, Gantt, milestones, calendar, charts, look-ahead, delayed view, import. */
+import { NotYet, NotYetButton } from '../components/NotYet';
 import { useEffect, useRef, useState } from 'react';
 import * as RC from 'recharts';
 import {
@@ -441,6 +442,20 @@ export function SchedulePage() {
               Interim logic, pending Hanny
             </Chip>
           )}
+          <span className="flex flex-wrap items-center gap-2">
+            <NotYetButton icon="FileUp" note="MS Project XML import is planned (main brief §7). Not built in this version.">
+              Import MS Project XML
+            </NotYetButton>
+            <NotYetButton icon="FileDown" note="MS Project XML export is planned (main brief §7). Not built in this version.">
+              Export MS Project XML
+            </NotYetButton>
+            <NotYetButton icon="Printer" note="A3 Gantt PDF export is planned (main brief §6.4). Not built in this version.">
+              Print A3 Gantt
+            </NotYetButton>
+            <NotYetButton icon="Sparkles" note="Learn (adaptive productivity rates) is planned (main brief §8.4). Not built in this version.">
+              Learn suggestions
+            </NotYetButton>
+          </span>
           <span className="text-sub">
             {'Planned '}
             {pct(C.plannedProg, 1)}
@@ -2254,7 +2269,7 @@ export function ImportSchedule({ C }) {
   return (
     <div className="space-y-4">
       <Notice tone="blue" icon="Info">
-        Prototype import. CSV files are read in the browser; Microsoft Project and Excel files are simulated with sample
+        <NotYet note="Microsoft Project and Excel files are not read yet; only CSV import works." /> Prototype import. CSV files are read in the browser; Microsoft Project and Excel files are simulated with sample
         activities to demonstrate mapping and validation. Do not upload files with confidential information.
       </Notice>
       <Card title="1. Choose source and file" icon="Upload">

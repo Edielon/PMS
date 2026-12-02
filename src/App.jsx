@@ -1,4 +1,5 @@
 /* PMS — Project Monitoring System. Login page, app shell (sidebar, top bar, toasts, confirm dialog), localStorage persistence. */
+import { NotYet } from './components/NotYet';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEMO_LABEL,
@@ -371,7 +372,10 @@ export function LoginPage({ onLogin, storageOk }) {
             </button>
           </form>
           <div className="mt-6">
-            <div className="text-xs font-semibold text-sub uppercase tracking-wide mb-2">Or continue with a demo role</div>
+            <div className="text-xs font-semibold text-sub uppercase tracking-wide mb-2 flex items-center gap-2">
+              Or continue with a demo role{' '}
+              <NotYet note="Real login is planned (main brief §9). Sign-in is a demo: no passwords are checked on a server." />
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {Object.entries(ROLES).map(([k, r]) => (
                 <button
