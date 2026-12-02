@@ -241,7 +241,7 @@ export function CostPage() {
       ]),
     );
   const stat = (label, value, s, hint) => (
-    <div className="bg-white border border-line rounded-lg p-3 min-w-0" title={hint}>
+    <div className="bg-white rounded-lg shadow-card p-3 min-w-0" title={hint}>
       <div className="text-xs text-sub">{label}</div>
       <div className="font-cond text-lg font-bold text-ink truncate">{value}</div>
       {s && <StatusBadge st={s.st} label={s.label} />}

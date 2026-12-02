@@ -1245,7 +1245,7 @@ export function ProcTimeline({ C, onOpen }) {
   const total = Math.max(1, diff(start, end));
   const x = (s) => `${(diff(start, s) / total) * 100}%`;
   return (
-    <div className="border border-line rounded-xl bg-white overflow-x-auto">
+    <div className="rounded-xl bg-white shadow-card overflow-x-auto">
       <div className="min-w-[860px]">
         <div className="flex text-xs text-sub gap-4 p-3 border-b border-line flex-wrap">
           <span className="flex items-center gap-1">

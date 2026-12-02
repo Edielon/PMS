@@ -1330,7 +1330,7 @@ export function Gantt({ C, rows, onOpen }) {
         </span>
       </div>
       <div
-        className="border border-line rounded-xl overflow-auto bg-white"
+        className="rounded-xl overflow-auto bg-white shadow-card"
         style={{
           maxHeight: 620,
         }}
@@ -1546,7 +1546,7 @@ export function MilestoneView({ C, onOpen }) {
           type="button"
           key={m.id}
           onClick={() => onOpen(m.id)}
-          className="text-left bg-white border border-line rounded-xl p-4 hover:border-brand"
+          className="text-left bg-white rounded-xl shadow-card p-4 transition-shadow hover:shadow-card-hover"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-2 font-semibold text-navy">
@@ -1949,12 +1949,7 @@ export function DelayedView({ C, rows, onOpen }) {
           return (
             <div
               key={a.id}
-              className="bg-white border rounded-xl p-4"
-              style={{
-                borderColor: ST[a.st].bd,
-                borderLeftWidth: 4,
-                borderLeftColor: ST[a.st].dot,
-              }}
+              className="bg-white rounded-xl shadow-card p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">

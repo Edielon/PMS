@@ -91,7 +91,7 @@ export function ColumnPicker({ shown, toggle }) {
         CPM columns
       </Btn>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-52 rounded-lg border border-line bg-white p-2 shadow-lg">
+        <div className="absolute right-0 z-30 mt-1 w-52 rounded-lg bg-white p-2 shadow-pop">
           {CPM_COLS.map((c) => (
             <label key={c.k} className="flex items-center gap-2 px-1 py-1 text-sm cursor-pointer">
               <input type="checkbox" checked={shown.includes(c.k)} onChange={() => toggle(c.k)} className="accent-[#1769AA]" />

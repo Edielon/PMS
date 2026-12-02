@@ -213,11 +213,11 @@ export function Card({ title, icon, actions, children, className = '', bodyClass
   return (
     <section
       id={id}
-      className={`bg-white border border-line rounded-xl shadow-[0_1px_2px_rgba(11,58,110,0.06)] ${className}`}
+      className={`bg-white rounded-xl shadow-card ${className}`}
       aria-label={typeof title === 'string' ? title : void 0}
     >
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 font-cond text-[17px] font-semibold text-navy">
               {icon && <Icon n={icon} s={18} className="text-brand" />}
@@ -234,42 +234,33 @@ export function Card({ title, icon, actions, children, className = '', bodyClass
 }
 export function KPI({ icon, label, value, sub, s, onClick, tone = 'blue', children }) {
   const Tag = onClick ? 'button' : 'div';
-  const accent = s ? ST[s.st].dot : tone === 'orange' ? '#F58220' : '#1769AA';
+  // Status colour lives only in the StatusBadge; the card itself stays neutral.
   return (
     <Tag
       type={onClick ? 'button' : void 0}
       onClick={onClick}
-      className={`text-left bg-white border border-line rounded-xl p-3.5 flex gap-3 min-w-0 ${onClick ? 'hover:border-brand hover:shadow-sm cursor-pointer' : ''}`}
-      style={{
-        borderLeft: `4px solid ${accent}`,
-      }}
+      className={`group text-left bg-white rounded-xl shadow-card p-4 sm:p-5 flex flex-col h-full min-w-0 transition-[box-shadow,transform] duration-200 ${onClick ? 'hover:shadow-card-hover hover:-translate-y-px active:translate-y-0 cursor-pointer' : ''}`}
       title={onClick ? `Select to view the records behind ${label}` : void 0}
     >
+      {/* Stack: label row, big value, note, then status pinned to the bottom so badges line up per row. */}
+      <div className="flex items-center gap-2 min-w-0 text-slate-700">
+        <Icon n={icon} s={18} className="shrink-0 text-navy" />
+        <span className="text-sm font-semibold leading-5">{label}</span>
+      </div>
+      {/* The value takes the status colour (red bad, amber at risk, green good); the badge below names it. */}
       <div
-        className="rounded-lg p-2 h-fit"
-        style={{
-          background: s ? ST[s.st].bg : tone === 'orange' ? '#FFF1E6' : '#EAF4FC',
-          color: accent,
-        }}
+        className="mt-3 font-cond text-[28px] sm:text-[30px] leading-none font-bold text-ink tabular-nums break-words"
+        style={s && ['red', 'yellow', 'green'].includes(s.st) ? { color: ST[s.st].fg } : void 0}
       >
-        <Icon n={icon} s={24} />
+        {value}
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="text-xs font-medium text-sub">{label}</div>
-        <div
-          className="font-cond text-[22px] leading-7 font-bold text-ink truncate"
-          title={typeof value === 'string' ? value : void 0}
-        >
-          {value}
+      {sub && <div className="mt-2 text-sm leading-5 text-slate-600">{sub}</div>}
+      {(s || children) && (
+        <div className="mt-auto pt-3 space-y-2">
+          {children}
+          {s && <StatusBadge st={s.st} label={s.label} />}
         </div>
-        {sub && <div className="text-xs text-sub mt-0.5">{sub}</div>}
-        {s && (
-          <div className="mt-1.5">
-            <StatusBadge st={s.st} label={s.label} />
-          </div>
-        )}
-        {children}
-      </div>
+      )}
     </Tag>
   );
 }
@@ -831,7 +822,7 @@ export function Table({
           },
     );
   return (
-    <div className="border border-line rounded-xl overflow-hidden bg-white">
+    <div className="rounded-xl overflow-hidden bg-white shadow-card">
       <div
         className="overflow-x-auto"
         style={

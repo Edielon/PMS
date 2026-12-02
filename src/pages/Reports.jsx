@@ -1367,7 +1367,7 @@ export function ReportsPage() {
         <div className="grid grid-cols-1 xl:grid-cols-4 gap-4 mb-4">
           <nav
             aria-label="Report types"
-            className="xl:col-span-1 bg-white border border-line rounded-xl p-2 max-h-[560px] overflow-y-auto"
+            className="xl:col-span-1 bg-white rounded-xl shadow-card p-2 max-h-[560px] overflow-y-auto"
           >
             {REPORT_TYPES.map((r) => (
               <button
@@ -1462,14 +1462,14 @@ export function ReportsPage() {
       </div>
       {busy ? (
         <div
-          className="bg-white border border-line rounded-xl p-10 flex flex-col items-center gap-3 text-sub no-print"
+          className="bg-white rounded-xl shadow-card p-10 flex flex-col items-center gap-3 text-sub no-print"
           role="status"
         >
           <div className="w-10 h-10 border-4 border-sky2 border-t-brand rounded-full animate-spin" />
           Generating report…
         </div>
       ) : (
-        <article id="report-doc" className="bg-white border border-line rounded-xl p-6 md:p-8 print-area max-w-[1100px] mx-auto">
+        <article id="report-doc" className="bg-white rounded-xl shadow-card p-6 md:p-8 print-area max-w-[1100px] mx-auto">
           <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-4 border-navy pb-4">
             <div className="flex items-center gap-3">
               <LogoMark size={52} />
@@ -1538,10 +1538,7 @@ export function ReportsPage() {
               {R.kpis.map((k) => (
                 <div
                   key={k.l}
-                  className="border border-line rounded-lg p-2.5"
-                  style={{
-                    borderLeft: `4px solid ${k.st ? ST[k.st].dot : '#1769AA'}`,
-                  }}
+                  className="bg-pg rounded-lg p-2.5"
                 >
                   <div className="text-xs text-sub">{k.l}</div>
                   <div className="font-cond text-lg font-bold leading-tight">{k.v}</div>

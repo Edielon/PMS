@@ -112,7 +112,7 @@ export function DocumentsPage() {
         Simulated file uploads should not contain sensitive information. File contents are not stored in this prototype.
       </Notice>
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        <nav aria-label="Document folders" className="bg-white border border-line rounded-xl p-2 h-fit">
+        <nav aria-label="Document folders" className="bg-white rounded-xl shadow-card p-2 h-fit">
           {[['', 'All documents'], ...DOC_CATS.map((c) => [c, c])].map(([k, l]) => (
             <button
               key={l}

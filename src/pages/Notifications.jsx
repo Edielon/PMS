@@ -99,7 +99,7 @@ export function NotificationsPage() {
           {rows.map((n) => (
             <li
               key={n.key}
-              className={`bg-white border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-3 ${n.read ? 'border-line opacity-80' : 'border-blue-200 shadow-sm'}`}
+              className={`bg-white rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-3 ${n.read ? 'shadow-card opacity-75' : 'shadow-card ring-1 ring-brand/20'}`}
             >
               <div
                 className="rounded-lg p-2 h-fit w-fit"

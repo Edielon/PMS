@@ -504,7 +504,7 @@ export function GlobalSearch({ C, openRec }) {
         className="w-full rounded-lg border border-line bg-pg pl-9 pr-3 py-2 text-sm focus:bg-white"
       />
       {open && q.trim().length >= 2 && (
-        <div className="absolute z-40 mt-1 w-full bg-white border border-line rounded-xl shadow-xl overflow-hidden">
+        <div className="absolute z-40 mt-1 w-full bg-white rounded-xl shadow-pop overflow-hidden">
           {res.length === 0 ? (
             <div className="p-4 text-sm text-sub">No records match “{q}”.</div>
           ) : (
@@ -1027,7 +1027,7 @@ export function App() {
                   </span>
                 )}
                 {bell && C && (
-                  <div className="absolute right-0 mt-2 w-[340px] max-w-[90vw] bg-white border border-line rounded-xl shadow-xl z-40">
+                  <div className="absolute right-0 mt-2 w-[340px] max-w-[90vw] bg-white rounded-xl shadow-pop z-40">
                     <div className="flex items-center justify-between px-4 py-2.5 border-b border-line">
                       <span className="font-cond font-semibold text-navy">Notifications</span>
                       <button
@@ -1136,7 +1136,7 @@ export function App() {
                   </span>
                 </button>
                 {menu && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white border border-line rounded-xl shadow-xl z-40 py-2">
+                  <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-pop z-40 py-2">
                     <div className="px-4 pb-2 border-b border-line">
                       <div className="font-semibold">{user.name}</div>
                       <div className="text-xs text-sub">
@@ -1346,10 +1346,7 @@ export function Toasts({ toasts, setToasts }) {
         return (
           <div
             key={t.id}
-            className="bg-white border border-line rounded-xl shadow-lg p-3 flex gap-2.5 items-start"
-            style={{
-              borderLeft: `4px solid ${c}`,
-            }}
+            className="bg-white rounded-xl shadow-pop p-3 flex gap-2.5 items-start"
           >
             <Icon
               n={ic}

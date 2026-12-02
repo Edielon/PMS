@@ -356,7 +356,7 @@ export function ActionsPage() {
           {CA_STATUS.map((s) => {
             const col = rows.filter((a) => a.eff === s);
             return (
-              <section key={s} className="w-72 shrink-0 bg-pg border border-line rounded-xl p-2" aria-label={`${s} column`}>
+              <section key={s} className="w-72 shrink-0 bg-slate-100/70 rounded-xl p-2" aria-label={`${s} column`}>
                 <h3 className="flex items-center justify-between px-1 py-1 font-cond font-semibold text-navy">
                   <span className="flex items-center gap-1.5">
                     <Icon
@@ -372,7 +372,7 @@ export function ActionsPage() {
                 </h3>
                 <div className="space-y-2 mt-1">
                   {col.map((a) => (
-                    <div key={a.id} className="bg-white border border-line rounded-lg p-2.5 text-sm">
+                    <div key={a.id} className="bg-white rounded-lg shadow-card p-2.5 text-sm">
                       <button type="button" className="text-left w-full" onClick={() => setSel(a.id)}>
                         <div className="flex justify-between gap-2">
                           <b>{a.id}</b>

@@ -521,72 +521,62 @@ export function Dashboard() {
         title="Project dashboard"
         desc={`${P.name} \u2014 status as of ${fmtD(rd)}. Select any card to see the records behind it.`}
       />
-      <div
-        className="rounded-xl border-2 p-4 flex flex-col lg:flex-row lg:items-center gap-3"
-        style={{
-          borderColor: ST[C.overallSt].bd,
-          background: ST[C.overallSt].bg,
-        }}
-      >
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <div
-            className="rounded-full p-2.5 bg-white"
-            style={{
-              color: ST[C.overallSt].dot,
-            }}
-          >
-            <Icon n={ST[C.overallSt].icon} s={28} />
-          </div>
-          <div className="min-w-0">
-            <div
-              className="font-cond text-xl font-bold"
-              style={{
-                color: ST[C.overallSt].fg,
-              }}
-            >
-              {C.overallText}
+      {/* One status panel: replaces the old red banner, the Overall Project Status card and the two progress cards. */}
+      <section aria-label="Overall project status" className="bg-white rounded-xl shadow-card p-4 sm:p-5">
+        <div className="flex flex-col lg:flex-row lg:items-start gap-4">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+              <Icon n="Activity" s={18} className="text-navy" />
+              Overall Project Status
             </div>
-            <div className="text-sm text-slate-700 mt-0.5">
-              {'Determined by the most severe module status. Schedule: '}
-              <b>{C.schedSt === 'red' ? 'Delayed' : C.schedSt === 'yellow' ? 'At Risk' : 'On Track'}</b>
-              {'; Cost: '}
-              <b>{C.costSt === 'red' ? 'Over Budget' : C.costSt === 'yellow' ? 'Budget Warning' : 'Within Budget'}</b>
-              {'; Procurement: '}
-              <b>{C.procSt === 'red' ? 'Late or Critical' : C.procSt === 'yellow' ? 'Delivery Risk' : 'On Schedule'}</b>.
+            <div className="mt-2 flex items-center gap-2" style={{ color: ST[C.overallSt].fg }}>
+              <Icon n={ST[C.overallSt].icon} s={28} className="shrink-0" />
+              <span className="font-cond text-[32px] sm:text-[36px] leading-none font-bold">{C.overallLabel}</span>
+            </div>
+            <p className="mt-2 text-sm sm:text-base leading-6 text-slate-700 max-w-[75ch]">
+              {(() => {
+                const t = (C.overallText.split(' — ')[1] || C.overallText).trim();
+                return t.charAt(0).toUpperCase() + t.slice(1);
+              })()}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2" aria-label="Status by module">
+              {[
+                ['Schedule', C.schedSt, C.schedSt === 'red' ? 'Delayed' : C.schedSt === 'yellow' ? 'At Risk' : 'On Track'],
+                ['Cost', C.costSt, C.costSt === 'red' ? 'Over Budget' : C.costSt === 'yellow' ? 'Budget Warning' : 'Within Budget'],
+                ['Procurement', C.procSt, C.procSt === 'red' ? 'Late or Critical' : C.procSt === 'yellow' ? 'Delivery Risk' : 'On Schedule'],
+              ].map(([m, st, l]) => (
+                <span key={m} className="inline-flex items-center gap-1.5 text-sm text-slate-600">
+                  {m}
+                  <StatusBadge st={st} label={l} />
+                </span>
+              ))}
             </div>
           </div>
+          <Btn v="secondary" icon="Eye" onClick={() => setDrill('overall')} className="w-full lg:w-auto shrink-0">
+            View causing records
+          </Btn>
         </div>
-        <Btn v="secondary" icon="Eye" onClick={() => setDrill('overall')}>
-          View causing records
-        </Btn>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <KPI
-          icon="Activity"
-          label="Overall Project Status"
-          value={C.overallLabel}
-          s={{
-            st: C.overallSt,
-            label: C.overallLabel,
-          }}
-          sub={joinList(C.causeModules) + ' module'}
-          onClick={() => setDrill('overall')}
-        />
-        <KPI
-          icon="CalendarDays"
-          label="Planned Progress"
-          value={pct(C.plannedProg, 1)}
-          sub={`Baseline ${P.baseline ? 'approved ' + fmtD(P.baseline.date) : 'not approved'}`}
-        >
-          <div className="mt-2">
-            <ProgressBar value={C.plannedProg} color="#94A3B8" label="Planned progress" />
-          </div>
-        </KPI>
-        <KPI icon="CircleCheck" label="Actual Progress" value={pct(C.actualProg, 1)} sub="Duration-weighted">
-          <div className="mt-2">
-            <ProgressBar value={C.actualProg} color="#0B3A6E" planned={C.plannedProg} label="Actual progress" />
-          </div>
-        </KPI>
+        {/* Progress: actual (status colour) with planned (brand blue) directly underneath for comparison. */}
+        <div className="mt-5 pt-4 border-t border-slate-100 space-y-3">
+          {[
+            ['Actual progress', C.actualProg, ST[C.schedSt].dot, ST[C.schedSt].fg],
+            ['Planned progress', C.plannedProg, '#1769AA', '#1769AA'],
+          ].map(([l, v, bar, txt]) => (
+            <div key={l}>
+              <div className="flex items-baseline justify-between gap-3 mb-1.5">
+                <span className="text-sm font-semibold text-slate-700">{l}</span>
+                <span className="font-cond text-xl font-bold leading-none tabular-nums" style={{ color: txt }}>
+                  {pct(v, 1)}
+                </span>
+              </div>
+              <div className="[&_.h-2]:h-3">
+                <ProgressBar value={v} color={bar} label={`${l} ${pct(v, 1)}`} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KPI
           icon={C.sv < 0 ? 'TrendingDown' : 'TrendingUp'}
           label="Schedule Variance"
