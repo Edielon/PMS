@@ -360,7 +360,7 @@ export function buildReport(type, C, db, range, stF) {
   const over = C.costs.filter((c) => c.st === 'red');
   const problems = [
     ...C.warnings.map((w) => w.title),
-    ...C.acts.filter((a) => !a.closed && a.st === 'red' && !a.crit).map((a) => `${a.id} ${a.name}: ${a.reasons[0]}.`),
+    ...C.acts.filter((a) => !a.closed && a.st === 'red' && !a.isCritical).map((a) => `${a.id} ${a.name}: ${a.reasons[0]}.`),
   ];
   const recs = [
     ...new Set(

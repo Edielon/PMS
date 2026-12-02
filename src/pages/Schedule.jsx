@@ -138,11 +138,6 @@ export function activityFields(C, editingId) {
       label: 'This activity is a milestone',
       type: 'checkbox',
     },
-    {
-      k: 'crit',
-      label: 'Critical activity (on the critical path)',
-      type: 'checkbox',
-    },
   ];
 }
 export const validateActivity = (v) => {
@@ -191,7 +186,6 @@ export function SchedulePage() {
         pred: '',
         dep: 'FS',
         ms: !!ms,
-        crit: false,
       },
     });
   };
@@ -216,7 +210,6 @@ export function SchedulePage() {
           pred: v.pred || '',
           dep: v.dep || 'FS',
           ms: !!v.ms,
-          crit: !!v.crit,
           reason: '',
           ca: '',
           by: user.name,
@@ -235,7 +228,6 @@ export function SchedulePage() {
           pred: v.pred || '',
           dep: v.dep || 'FS',
           ms: !!v.ms,
-          crit: !!v.crit,
           by: user.name,
           at: rd,
         });
@@ -443,7 +435,7 @@ export function SchedulePage() {
                   <span className="font-semibold">
                     {a.id}
                     {a.ms && <Icon n="Milestone" s={14} className="inline ml-1 text-cst" label="Milestone" />}
-                    {a.crit && (
+                    {a.isCritical && (
                       <span className="ml-1 text-[10px] font-bold text-red-700" title="Critical activity">
                         CP
                       </span>
@@ -557,7 +549,6 @@ export function SchedulePage() {
                 pred: a.pred,
                 dep: a.dep,
                 ms: a.ms,
-                crit: a.crit,
               },
             });
           }}
@@ -821,7 +812,7 @@ export function ActivityPanel({ id, onClose, onEdit }) {
       size="xl"
       title={`${a.id} ${a.name}`}
       icon={a.ms ? 'Milestone' : 'ListTodo'}
-      subtitle={`WBS ${a.wbs}; ${a.parent || 'No parent group'}${a.crit ? '; critical activity' : ''}`}
+      subtitle={`WBS ${a.wbs}; ${a.parent || 'No parent group'}${a.isCritical ? '; critical activity' : ''}`}
       footer={
         <>
           {can('Schedule', 'd') && (
@@ -913,7 +904,7 @@ export function ActivityPanel({ id, onClose, onEdit }) {
                     : 'No baseline',
               ],
               ['Milestone', a.ms ? 'Yes' : 'No'],
-              ['Critical activity', a.crit ? 'Yes' : 'No'],
+              ['Critical activity', a.isCritical ? 'Yes' : 'No'],
               ['Delay reason', a.reason || 'None recorded'],
               ['Corrective action', cas.length ? cas.map((x) => `${x.id} (${x.eff})`).join(', ') : 'None'],
               ['Last updated by', a.by],
@@ -1838,7 +1829,7 @@ export function DelayedView({ C, rows, onOpen }) {
                     <span className="font-semibold">
                       {a.id} {a.name}
                     </span>
-                    {a.crit && <Chip tone="orange">Critical path</Chip>}
+                    {a.isCritical && <Chip tone="orange">Critical path</Chip>}
                   </div>
                   <div className="text-sm text-sub mt-1">
                     {'Planned '}
@@ -2164,8 +2155,7 @@ export function ImportSchedule({ C }) {
           pred,
           dep: 'FS',
           ms: false,
-          crit: false,
-          reason: '',
+            reason: '',
           ca: '',
           by: user.name,
           at: rd,
