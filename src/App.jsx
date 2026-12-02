@@ -265,11 +265,12 @@ export function LoginPage({ onLogin, storageOk }) {
   const submit = (e) => {
     e && e.preventDefault();
     const er = {};
-    if (!email.trim()) er.email = 'Enter your email address.';
-    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) er.email = 'Enter a valid email address, for example pm@pms-demo.local.';
+    const id = email.trim().toLowerCase();
+    if (!id) er.email = 'Enter your username, for example admin.';
     if (!pw) er.pw = 'Enter your password.';
-    const role = Object.keys(ROLES).find((k) => ROLES[k].email === email.trim().toLowerCase());
-    if (!er.email && !role) er.email = 'This email is not a demo account. Use one of the demo role buttons below.';
+    // Accept either the short username (part before "@") or the full demo email.
+    const role = Object.keys(ROLES).find((k) => ROLES[k].email === id || ROLES[k].email.split('@')[0] === id);
+    if (!er.email && !role) er.email = 'This is not a demo account. Use admin, or one of the demo role buttons below.';
     if (!er.pw && role && pw !== 'demo') er.pw = 'Incorrect password. The demo password is \u201Cdemo\u201D.';
     setErrs(er);
     if (Object.keys(er).length) return;
@@ -325,19 +326,21 @@ export function LoginPage({ onLogin, storageOk }) {
         <div className="w-full max-w-md">
           <h2 className="font-cond text-3xl font-bold text-navy">Sign in</h2>
           <p className="text-sm text-sub mt-1">
-            {'Use a demo account. Password for all demo accounts: '}
+            {'Username: '}
+            <b>admin</b>
+            {' · Password: '}
             <b>demo</b>.
           </p>
           <form onSubmit={submit} className="mt-6 space-y-3" noValidate>
             <Input
-              label="Email"
-              type="email"
+              label="Username"
+              type="text"
               value={email}
               onChange={setEmail}
               err={errs.email}
               req
               autoComplete="username"
-              placeholder="pm@pms-demo.local"
+              placeholder="admin"
             />
             <Input
               label="Password"
