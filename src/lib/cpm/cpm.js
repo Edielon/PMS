@@ -12,7 +12,7 @@
  * Pure function: no React, no storage.
  */
 import { topoSort, successorsOf } from './network.js';
-import { dateAt, finishDate } from './calendar.js';
+import { dateAt, finishDate, indexOf } from './calendar.js';
 import { runChecks } from './checks.js';
 
 export function computeCPM({
@@ -41,46 +41,75 @@ export function computeCPM({
 
   const byId = Object.fromEntries(acts.map((a) => [a.id, a]));
   const succ = successorsOf(acts);
+  const idx = (iso) => indexOf(calendar, projectStart, iso);
+  // Data date = first day of remaining work (design D12). Before the project start it has no effect.
+  const dd = dataDate ? Math.max(0, idx(dataDate)) : 0;
   const R = {};
 
-  // Forward pass
+  // Forward pass. Completed activities keep their actual dates. In-progress activities
+  // keep their actual start; their remaining work starts at the data date or later
+  // (retained logic: unfinished predecessors still hold it back). Not-started work
+  // cannot start before the data date.
   for (const id of order) {
     const a = byId[id];
     const dur = a.durationWd;
-    let ES = 0;
+    let logic = 0;
     for (const p of a.predecessors || []) {
       const q = R[p.activityId];
       if (!q) continue;
-      ES = Math.max(ES, (p.type === 'SS' ? q.ES : q.EF) + (p.lagWd || 0));
+      logic = Math.max(logic, (p.type === 'SS' ? q.ES : q.EF) + (p.lagWd || 0));
     }
-    R[id] = { ES, EF: ES + dur, dur };
+    if (dataDate && a.actualStart && a.actualFinish) {
+      const ES = idx(a.actualStart);
+      R[id] = { ES, EF: Math.max(ES, idx(a.actualFinish) + 1), dur, state: 'done' };
+    } else if (dataDate && a.actualStart) {
+      const rem = Math.ceil(dur * (1 - (a.percentComplete || 0) / 100));
+      const remStart = Math.max(dd, logic);
+      R[id] = { ES: idx(a.actualStart), EF: remStart + rem, dur, rem, state: 'active' };
+    } else {
+      const ES = Math.max(logic, dd);
+      R[id] = { ES, EF: ES + dur, dur, rem: dur, state: 'todo' };
+    }
   }
   const finish = order.reduce((m, id) => Math.max(m, R[id].EF), 0);
-  const anchor = 'computed';
-  const anchorFinish = finish;
+  const anchor = targetFinish ? 'target' : 'computed';
+  const anchorFinish = targetFinish ? idx(targetFinish) + 1 : finish;
 
-  // Backward pass
+  // Backward pass. Every LF is capped at the anchor finish. Started activities ignore
+  // SS successors (their start has already happened).
   for (const id of [...order].reverse()) {
     const r = R[id];
     let LF = anchorFinish;
     for (const s of succ[id]) {
       const t = R[s.id];
-      LF = Math.min(LF, s.type === 'SS' ? t.LS - s.lagWd + r.dur : t.LS - s.lagWd);
+      if (s.type === 'SS') {
+        if (r.state === 'todo') LF = Math.min(LF, t.LS - s.lagWd + r.dur);
+      } else LF = Math.min(LF, t.LS - s.lagWd);
     }
-    r.LF = LF;
-    r.LS = LF - r.dur;
+    if (r.state === 'done') {
+      r.LF = r.EF;
+      r.LS = r.ES;
+    } else {
+      r.LF = LF;
+      r.LS = LF - r.rem;
+    }
   }
 
-  // Floats, flags, dates
+  // Floats, flags, dates. TF = LF − EF (equal to LS − ES before progress).
   const results = {};
   for (const id of order) {
     const r = R[id];
-    const TF = r.LS - r.ES;
-    let FF = succ[id].length ? Infinity : anchorFinish - r.EF;
-    for (const s of succ[id]) {
-      const t = R[s.id];
-      FF = Math.min(FF, s.type === 'SS' ? t.ES - s.lagWd - r.ES : t.ES - s.lagWd - r.EF);
+    const done = r.state === 'done';
+    const TF = done ? null : r.LF - r.EF;
+    let FF = null;
+    if (!done) {
+      FF = succ[id].length ? Infinity : anchorFinish - r.EF;
+      for (const s of succ[id]) {
+        const t = R[s.id];
+        FF = Math.min(FF, s.type === 'SS' ? t.ES - s.lagWd - r.ES : t.ES - s.lagWd - r.EF);
+      }
     }
+    const span = r.EF - r.ES;
     results[id] = {
       ES: r.ES,
       EF: r.EF,
@@ -88,15 +117,19 @@ export function computeCPM({
       LF: r.LF,
       TF,
       FF,
-      isCritical: TF <= 0,
-      isNearCritical: TF > 0 && TF <= nearCriticalWd,
+      isCritical: TF != null && TF <= 0,
+      isNearCritical: TF != null && TF > 0 && TF <= nearCriticalWd,
       esDate: dateAt(calendar, projectStart, r.ES),
-      efDate: finishDate(calendar, projectStart, r.EF, r.dur),
+      efDate: finishDate(calendar, projectStart, r.EF, span),
       lsDate: dateAt(calendar, projectStart, r.LS),
-      lfDate: finishDate(calendar, projectStart, r.LF, r.dur),
-      remainingWd: r.dur,
+      lfDate: finishDate(calendar, projectStart, r.LF, r.LF - r.LS),
+      remainingWd: done ? 0 : r.rem,
+      state: r.state,
     };
   }
+
+  const post = runChecks(acts, { ...checks, cpm: results });
+  warnings.push(...post.warnings);
 
   return {
     ok: true,
