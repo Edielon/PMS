@@ -1,4 +1,5 @@
 /* PMS — Project Monitoring System. Document management (simulated uploads, versions, review and approval). */
+import { NotYet, NotYetButton } from '../components/NotYet';
 import { useEffect, useState } from 'react';
 import { DEMO_LABEL, DOC_CATS, fmtD, nextId } from '../lib/core';
 import {
@@ -99,9 +100,12 @@ export function DocumentsPage() {
         title="Documents"
         desc="Project records filed by category and linked to activities, cost items and procurement records. Uploads are simulated: only file names and sizes are stored."
         actions={
-          <Btn v="primary" icon="Upload" onClick={() => startUpload()}>
-            Upload document
-          </Btn>
+          <span className="inline-flex items-center gap-2">
+            <NotYet note="Uploads are simulated: only the file name and size are stored, not the file." />
+            <Btn v="primary" icon="Upload" onClick={() => startUpload()}>
+              Upload document
+            </Btn>
+          </span>
         }
       />
       <Notice tone="orange" icon="ShieldCheck" className="mb-4">

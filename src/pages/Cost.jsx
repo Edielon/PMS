@@ -1,4 +1,5 @@
 /* PMS — Project Monitoring System. Cost module: register, cost item panel, cost recording, delay-cost approvals. */
+import { NotYet, NotYetButton } from '../components/NotYet';
 import { useEffect, useState } from 'react';
 import * as RC from 'recharts';
 import { COST_CATS, ST, fmtD, nextId, num, pct, peso, pesoM, pesoSigned, sum, toCSV, validDate } from '../lib/core';
@@ -1067,7 +1068,9 @@ export function CostPanel({ id, onClose, onRecord, onEdit, onReview }) {
               <Icon n="Upload" s={16} />
               Attach invoice or receipt
             </label>
-            <p className="text-xs text-sub mt-1">Simulated upload: only the file name and size are recorded.</p>
+            <p className="text-xs text-sub mt-1">
+              <NotYet note="Uploads are simulated: the file itself is not stored." /> Simulated upload: only the file name and size are recorded.
+            </p>
           </Card>
         </div>
       </div>

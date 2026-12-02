@@ -1,4 +1,6 @@
 /* PMS — Project Monitoring System. Status engine: schedule, cost and procurement rules, integration, warnings and notifications. */
+import { projectCPM } from './cpm/migrate.js';
+import { floatErosion } from './cpm/baseline.js';
 import { D, MON, RANK, addDays, clamp, diff, fmtD, iso, joinList, num, pct, peso, pl, sum, validDate, worst } from './core';
 
 export function plannedPct(a, rd) {
@@ -237,11 +239,24 @@ export function computeAll(db, pid, rd) {
   procs.forEach((p) => {
     if (p.act) (procsByAct[p.act] = procsByAct[p.act] || []).push(p);
   });
+  const cpmNow = P.calendar ? projectCPM(db, P.id, { dataDate: rd }) : null;
+  const cpmPlan = P.calendar ? projectCPM(db, P.id) : null;
+  const cpmStale = !!(cpmNow && !cpmNow.ok);
+  const cpmErrors = cpmNow ? cpmNow.errors : [];
+  const cpm = cpmStale ? P.lastValidCpm || cpmNow : cpmNow;
+  const cpmBaseline = (P.baseline && P.baseline.cpm) || null;
+  const cpmRes = (cpm && cpm.results) || {};
   const acts = actsRaw
-    .map((a) => ({
-      ...a,
-      ...schedStatus(a, rd, procsByAct[a.id] || []),
-    }))
+    .map((a) => {
+      const r = cpmRes[a.id] || null;
+      return {
+        ...a,
+        ...schedStatus(a, rd, procsByAct[a.id] || []),
+        cpm: r,
+        isCritical: !!(r && r.isCritical),
+        isNearCritical: !!(r && r.isNearCritical),
+      };
+    })
     .sort((a, b) => (a.ps === b.ps ? (a.wbs < b.wbs ? -1 : 1) : a.ps < b.ps ? -1 : 1));
   const actById = Object.fromEntries(acts.map((a) => [a.id, a]));
   const delayCosts = db.delayCosts.filter((d) => d.pid === P.id);
@@ -382,6 +397,14 @@ export function computeAll(db, pid, rd) {
   const C = {
     P,
     rd,
+    cpm,
+    cpmPlan,
+    cpmStale,
+    cpmErrors,
+    cpmBaseline,
+    erosion: cpm && cpm.ok ? floatErosion(cpmBaseline, cpm) : {},
+    forecastFinish: cpm && cpm.ok ? cpm.finishDate : null,
+    baselineFinish: cpmBaseline ? cpmBaseline.finishDate : null,
     acts,
     actById,
     procs,
@@ -464,7 +487,7 @@ export function buildWarnings(C) {
       });
   });
   C.acts.forEach((a) => {
-    if (!a.closed && a.st === 'red' && a.crit)
+    if (!a.closed && a.st === 'red' && a.isCritical)
       W.push({
         key: `w-a-${a.id}`,
         st: 'red',

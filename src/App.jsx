@@ -1,4 +1,5 @@
 /* PMS — Project Monitoring System. Login page, app shell (sidebar, top bar, toasts, confirm dialog), localStorage persistence. */
+import { NotYet } from './components/NotYet';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEMO_LABEL,
@@ -15,6 +16,7 @@ import {
   validDate,
 } from './lib/core';
 import { computeAll } from './lib/engine';
+import { migrateDB } from './lib/cpm/migrate';
 import {
   Btn,
   Check,
@@ -176,12 +178,16 @@ export function loadDB() {
     const raw = window.localStorage.getItem(STORE_KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && d.version === 1 && Array.isArray(d.projects)) db = d;
+      if (d && (d.version === 1 || d.version === 2) && Array.isArray(d.projects)) {
+        // Keep a copy of the saved data before upgrading it, so a failed upgrade never loses it.
+        if (d.version === 1) window.localStorage.setItem(STORE_KEY + '-backup', raw);
+        db = migrateDB(d).db;
+      }
     }
   } catch (e) {
     storageOk = false;
   }
-  if (!db) db = seed();
+  if (!db) db = migrateDB(seed()).db;
   return {
     db,
     storageOk,
@@ -370,7 +376,10 @@ export function LoginPage({ onLogin, storageOk }) {
             </button>
           </form>
           <div className="mt-6">
-            <div className="text-xs font-semibold text-sub uppercase tracking-wide mb-2">Or continue with a demo role</div>
+            <div className="text-xs font-semibold text-sub uppercase tracking-wide mb-2 flex items-center gap-2">
+              Or continue with a demo role{' '}
+              <NotYet note="Real login is planned (main brief §9). Sign-in is a demo: no passwords are checked on a server." />
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {Object.entries(ROLES).map(([k, r]) => (
                 <button
@@ -706,7 +715,7 @@ export function App() {
     [toast],
   );
   const resetDemo = useCallback(() => {
-    const fresh = seed();
+    const fresh = migrateDB(seed()).db;
     fresh.session = {
       ...fresh.session,
       loggedIn: true,

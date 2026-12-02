@@ -1,4 +1,5 @@
 /* PMS — Project Monitoring System. Corrective-action form, tracker (table and Kanban) and action panel. */
+import { NotYet, NotYetButton } from '../components/NotYet';
 import { useEffect, useState } from 'react';
 import { CA_STATUS, PEOPLE, PEOPLE_LIST, PRIORITIES, ST, addDays, fmtD, fmtDT, nextId, num, validDate } from '../lib/core';
 import {
@@ -660,7 +661,7 @@ export function CAPanel({ a, onClose }) {
             className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold cursor-pointer hover:bg-pg"
           >
             <Icon n="Camera" s={16} />
-            Upload evidence
+            Upload evidence <NotYet note="Uploads are simulated: the file itself is not stored." />
           </label>
         </div>
         <div>

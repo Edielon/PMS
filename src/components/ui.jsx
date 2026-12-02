@@ -744,6 +744,12 @@ export function FormModal({
                 placeholder={f.placeholder !== void 0 ? f.placeholder : 'Select\u2026'}
               />
             );
+          if (f.type === 'custom')
+            return (
+              <div key={f.k} className={cls}>
+                {f.render(v[f.k], (x) => set(f.k, x), errs[f.k], v)}
+              </div>
+            );
           if (f.type === 'textarea')
             return (
               <TextArea
