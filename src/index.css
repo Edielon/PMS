@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Base, focus, print and reduced-motion styles carried over from the prototype */
+  :root { --navy:#0B3A6E; --brand:#1769AA; --bg:#F5F7FA; --ink:#1F2937; box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); color-scheme: light; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Barlow, 'Segoe UI', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  *, *::before, *::after { box-sizing: inherit; }
+  img, svg { max-width: 100%; }
+  :focus-visible { outline: 3px solid #F58220; outline-offset: 2px; border-radius: 6px; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #1769AA; outline-offset: 1px; }
+  .recharts-wrapper text { font-family: Barlow, Arial, sans-serif; }
+  details > summary { list-style: none; } details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: '+'; display: inline-block; width: 1.2em; color: #F58220; font-weight: 700; }
+  details[open] > summary::before { content: '−'; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    :root { padding: 0; }
+    body, html { background: #fff !important; }
+    .no-print { display: none !important; }
+    main { padding: 0 !important; }
+    #report-doc { border: none !important; padding: 0 !important; max-width: none !important; }
+    .break-inside-avoid, tr, figure { break-inside: avoid; page-break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
