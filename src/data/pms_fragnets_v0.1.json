@@ -1,0 +1,2949 @@
+{
+  "name": "PMS Fragnet Library",
+  "version": "0.1-draft",
+  "date": "2026-12-02",
+  "status": "DRAFT - planning assumptions, NOT from an official standard. All rates and durations must be reviewed by the engineer (Hanny) before use in the thesis.",
+  "units": {
+    "crewDay": "8 working hours",
+    "calendar": "Mon-Sat working days",
+    "durationFormula": "ceil(quantity / (ratePerCrewDay x crews)), minimum 1 working day; crews defaults to defaultCrews and is editable"
+  },
+  "rangeCheckRule": "Warn when an entered or learned rate is outside 0.6x to 1.5x of ratePerCrewDay (assumption; adjustable).",
+  "linkTypes": "FS and SS only, lag in working days",
+  "fragnets": [
+    {
+      "id": "F01-MOB",
+      "name": "Mobilization and site setup",
+      "category": "General",
+      "repeatPer": "project",
+      "activities": [
+        {
+          "code": "M1",
+          "name": "Contract documents and permit check",
+          "mode": "fixed",
+          "durationWd": 3,
+          "basis": "admin; assumes permits already secured",
+          "predecessors": []
+        },
+        {
+          "code": "M2",
+          "name": "Temporary facilities (office, bunkhouse, storage, toilet)",
+          "mode": "fixed",
+          "durationWd": 5,
+          "basis": "typical small site",
+          "predecessors": [
+            {
+              "activity": "M1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "M3",
+          "name": "Site survey and layout",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "survey crew",
+          "predecessors": [
+            {
+              "activity": "M1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "M4",
+          "name": "Safety setup (barricades, signage, scaffolds)",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "safety crew",
+          "predecessors": [
+            {
+              "activity": "M2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {},
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F02-DEMOB",
+      "name": "Close-out and turnover",
+      "category": "General",
+      "repeatPer": "project",
+      "activities": [
+        {
+          "code": "D1",
+          "name": "Punchlist works",
+          "mode": "fixed",
+          "durationWd": 5,
+          "basis": "depends on punchlist size",
+          "predecessors": []
+        },
+        {
+          "code": "D2",
+          "name": "Final cleaning and debris hauling",
+          "mode": "fixed",
+          "durationWd": 3,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "D1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "D3",
+          "name": "Removal of temporary facilities",
+          "mode": "fixed",
+          "durationWd": 3,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "D2",
+              "type": "SS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "D4",
+          "name": "Final inspection and turnover",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "D2",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "D3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {},
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F03-HACK",
+      "name": "Hacking and removal of existing finishes",
+      "category": "General",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "H1",
+          "name": "Removal of existing ceiling",
+          "mode": "rate",
+          "quantityKey": "ceiling_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 30,
+          "crew": "1 carpenter + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "H2",
+          "name": "Hacking of floor tiles / topping",
+          "mode": "rate",
+          "quantityKey": "floor_hack_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 15,
+          "crew": "3 laborers",
+          "defaultCrews": 2,
+          "predecessors": [
+            {
+              "activity": "H1",
+              "type": "SS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "H3",
+          "name": "Hacking of wall finishes (where required)",
+          "mode": "rate",
+          "quantityKey": "wall_hack_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 12,
+          "crew": "3 laborers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "H1",
+              "type": "SS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "H4",
+          "name": "Debris hauling and disposal",
+          "mode": "rate",
+          "quantityKey": "debris_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 10,
+          "crew": "4 laborers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "H2",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "H3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "ceiling_area_m2": 400,
+        "floor_hack_area_m2": 400,
+        "wall_hack_area_m2": 120,
+        "debris_m3": 30
+      },
+      "levelChain": {
+        "type": "SS",
+        "from": "H1",
+        "to": "H1",
+        "lagWd": 3
+      },
+      "notes": ""
+    },
+    {
+      "id": "F04-EARTH",
+      "name": "Site clearing and earthworks",
+      "category": "General",
+      "repeatPer": "project",
+      "activities": [
+        {
+          "code": "E1",
+          "name": "Clearing and grubbing",
+          "mode": "rate",
+          "quantityKey": "site_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 200,
+          "crew": "4 laborers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "E2",
+          "name": "Batter boards and footing layout",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "survey crew",
+          "predecessors": [
+            {
+              "activity": "E1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "E3",
+          "name": "Manual excavation for footings",
+          "mode": "rate",
+          "quantityKey": "excavation_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 12,
+          "crew": "4 laborers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "E2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "E4",
+          "name": "Soil poisoning (termite treatment)",
+          "mode": "rate",
+          "quantityKey": "slab_footprint_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 100,
+          "crew": "1 applicator + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "E3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "site_area_m2": 600,
+        "excavation_m3": 80,
+        "slab_footprint_m2": 400
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F05-FTG",
+      "name": "Isolated footings (new)",
+      "category": "Structure",
+      "repeatPer": "footing group",
+      "activities": [
+        {
+          "code": "FT1",
+          "name": "Gravel bedding and compaction",
+          "mode": "rate",
+          "quantityKey": "bedding_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 6,
+          "crew": "4 laborers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "FT2",
+          "name": "Footing rebar fabrication and installation",
+          "mode": "rate",
+          "quantityKey": "footing_rebar_kg",
+          "unit": "kg",
+          "ratePerCrewDay": 300,
+          "crew": "1 steelman + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "FT1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "FT3",
+          "name": "Footing side forms",
+          "mode": "rate",
+          "quantityKey": "footing_form_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 10,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "FT2",
+              "type": "SS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "FT4",
+          "name": "Footing concrete pour",
+          "mode": "rate",
+          "quantityKey": "footing_concrete_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 8,
+          "crew": "site-mix crew (1 mixer operator, 1 mason, 5-6 laborers)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "FT2",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "FT3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "FT5",
+          "name": "Concrete curing",
+          "mode": "fixed",
+          "durationWd": 7,
+          "basis": "minimum moist curing commonly specified for ordinary Portland cement; confirm with project specs",
+          "predecessors": [
+            {
+              "activity": "FT4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "FT6",
+          "name": "Form removal and backfill with compaction",
+          "mode": "rate",
+          "quantityKey": "backfill_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 15,
+          "crew": "4 laborers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "FT4",
+              "type": "FS",
+              "lagWd": 2
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "bedding_m3": 8,
+        "footing_rebar_kg": 1800,
+        "footing_form_m2": 40,
+        "footing_concrete_m3": 30,
+        "backfill_m3": 60
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F06-COL",
+      "name": "RC columns (new)",
+      "category": "Structure",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "C1",
+          "name": "Column rebar fabrication and installation",
+          "mode": "rate",
+          "quantityKey": "col_rebar_kg",
+          "unit": "kg",
+          "ratePerCrewDay": 300,
+          "crew": "1 steelman + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "C2",
+          "name": "Column formwork",
+          "mode": "rate",
+          "quantityKey": "col_form_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 10,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 2,
+          "predecessors": [
+            {
+              "activity": "C1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "C3",
+          "name": "Column concrete pour",
+          "mode": "rate",
+          "quantityKey": "col_concrete_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 8,
+          "crew": "site-mix crew (1 mixer operator, 1 mason, 5-6 laborers)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "C2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "C4",
+          "name": "Column form removal",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "side forms after about 24 h",
+          "predecessors": [
+            {
+              "activity": "C3",
+              "type": "FS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "C5",
+          "name": "Column curing",
+          "mode": "fixed",
+          "durationWd": 7,
+          "basis": "see FT5",
+          "predecessors": [
+            {
+              "activity": "C3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "col_rebar_kg": 2400,
+        "col_form_m2": 150,
+        "col_concrete_m3": 16
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F07-BMS",
+      "name": "RC beams and suspended slab (new)",
+      "category": "Structure",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "B1",
+          "name": "Shoring and beam/slab formwork",
+          "mode": "rate",
+          "quantityKey": "slab_form_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 12,
+          "crew": "2 carpenters + 2 helpers",
+          "defaultCrews": 3,
+          "predecessors": []
+        },
+        {
+          "code": "B2",
+          "name": "Beam and slab rebar",
+          "mode": "rate",
+          "quantityKey": "beam_slab_rebar_kg",
+          "unit": "kg",
+          "ratePerCrewDay": 300,
+          "crew": "1 steelman + 2 helpers",
+          "defaultCrews": 2,
+          "predecessors": [
+            {
+              "activity": "B1",
+              "type": "SS",
+              "lagWd": 2
+            }
+          ]
+        },
+        {
+          "code": "B3",
+          "name": "Embedded MEP sleeves and conduits",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "electrician + plumber",
+          "predecessors": [
+            {
+              "activity": "B2",
+              "type": "SS",
+              "lagWd": 2
+            }
+          ]
+        },
+        {
+          "code": "B4",
+          "name": "Beam and slab concrete pour",
+          "mode": "rate",
+          "quantityKey": "slab_concrete_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 30,
+          "crew": "ready-mix + pump crew (1 foreman, 2 masons, 6-8 laborers)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "B1",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "B2",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "B3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "B5",
+          "name": "Slab curing",
+          "mode": "fixed",
+          "durationWd": 7,
+          "basis": "see FT5",
+          "predecessors": [
+            {
+              "activity": "B4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "B6",
+          "name": "Removal of soffit forms and shoring",
+          "mode": "rate",
+          "quantityKey": "slab_form_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 25,
+          "crew": "1 carpenter + 2 helpers",
+          "defaultCrews": 2,
+          "predecessors": [
+            {
+              "activity": "B4",
+              "type": "FS",
+              "lagWd": 14
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "slab_form_m2": 450,
+        "beam_slab_rebar_kg": 6000,
+        "slab_concrete_m3": 60
+      },
+      "levelChain": null,
+      "notes": "B6 lag of 14 working days is a planning assumption; actual stripping time follows the structural engineer's specification or strength test results."
+    },
+    {
+      "id": "F08-SOG",
+      "name": "Slab on grade",
+      "category": "Structure",
+      "repeatPer": "area",
+      "activities": [
+        {
+          "code": "S1",
+          "name": "Base course and compaction",
+          "mode": "rate",
+          "quantityKey": "sog_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 50,
+          "crew": "4 laborers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "S2",
+          "name": "Vapor barrier and edge forms",
+          "mode": "rate",
+          "quantityKey": "sog_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 100,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "S1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "S3",
+          "name": "Rebar / welded wire mesh",
+          "mode": "rate",
+          "quantityKey": "sog_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 60,
+          "crew": "1 steelman + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "S2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "S4",
+          "name": "Slab-on-grade concrete pour",
+          "mode": "rate",
+          "quantityKey": "sog_concrete_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 30,
+          "crew": "ready-mix + pump crew (1 foreman, 2 masons, 6-8 laborers)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "S3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "S5",
+          "name": "Curing",
+          "mode": "fixed",
+          "durationWd": 7,
+          "basis": "see FT5",
+          "predecessors": [
+            {
+              "activity": "S4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "sog_area_m2": 400,
+        "sog_concrete_m3": 40
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F09-STAIR",
+      "name": "RC stairs (new)",
+      "category": "Structure",
+      "repeatPer": "flight",
+      "activities": [
+        {
+          "code": "T1",
+          "name": "Stair formwork",
+          "mode": "rate",
+          "quantityKey": "stair_form_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 6,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "T2",
+          "name": "Stair rebar",
+          "mode": "rate",
+          "quantityKey": "stair_rebar_kg",
+          "unit": "kg",
+          "ratePerCrewDay": 250,
+          "crew": "1 steelman + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "T1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "T3",
+          "name": "Stair concrete pour",
+          "mode": "rate",
+          "quantityKey": "stair_concrete_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 4,
+          "crew": "site-mix crew (1 mixer operator, 1 mason, 5-6 laborers)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "T2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "T4",
+          "name": "Curing",
+          "mode": "fixed",
+          "durationWd": 7,
+          "basis": "see FT5",
+          "predecessors": [
+            {
+              "activity": "T3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "T5",
+          "name": "Stair form removal",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "soffit forms; planning lag 14 working days",
+          "predecessors": [
+            {
+              "activity": "T3",
+              "type": "FS",
+              "lagWd": 14
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "stair_form_m2": 20,
+        "stair_rebar_kg": 400,
+        "stair_concrete_m3": 4
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F10-STEEL",
+      "name": "Structural steel framing",
+      "category": "Structure",
+      "repeatPer": "package",
+      "activities": [
+        {
+          "code": "SS1",
+          "name": "Shop drawings and approval",
+          "mode": "fixed",
+          "durationWd": 5,
+          "basis": "admin",
+          "predecessors": []
+        },
+        {
+          "code": "SS2",
+          "name": "Steel fabrication",
+          "mode": "rate",
+          "quantityKey": "steel_t",
+          "unit": "t",
+          "ratePerCrewDay": 1.0,
+          "crew": "1 welder + 1 fitter + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SS1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SS3",
+          "name": "Anchor bolts and base plate setting",
+          "mode": "rate",
+          "quantityKey": "base_plates_pcs",
+          "unit": "pcs",
+          "ratePerCrewDay": 8,
+          "crew": "1 fitter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SS1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SS4",
+          "name": "Steel erection, bolting and welding",
+          "mode": "rate",
+          "quantityKey": "steel_t",
+          "unit": "t",
+          "ratePerCrewDay": 1.5,
+          "crew": "1 welder + 1 fitter + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SS2",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "SS3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SS5",
+          "name": "Touch-up painting and inspection",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "SS4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "steel_t": 8,
+        "base_plates_pcs": 16
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F11-CJK",
+      "name": "Column jacketing (RC jacket)",
+      "category": "Retrofit",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "J1",
+          "name": "Surface preparation and chipping (roughening)",
+          "mode": "rate",
+          "quantityKey": "col_surface_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 8,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 2,
+          "predecessors": []
+        },
+        {
+          "code": "J2",
+          "name": "Drilling and dowel anchoring",
+          "mode": "rate",
+          "quantityKey": "jacket_dowels_pcs",
+          "unit": "pcs",
+          "ratePerCrewDay": 25,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "J1",
+              "type": "SS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "J3",
+          "name": "Anchor adhesive cure",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "follow adhesive manufacturer data",
+          "predecessors": [
+            {
+              "activity": "J2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "J4",
+          "name": "Jacket rebar installation",
+          "mode": "rate",
+          "quantityKey": "jacket_rebar_kg",
+          "unit": "kg",
+          "ratePerCrewDay": 300,
+          "crew": "1 steelman + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "J1",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "J3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "J5",
+          "name": "Jacket formwork",
+          "mode": "rate",
+          "quantityKey": "jacket_form_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 10,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "J4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "J6",
+          "name": "Jacket concrete / micro-concrete pour",
+          "mode": "rate",
+          "quantityKey": "jacket_concrete_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 4,
+          "crew": "site-mix crew (1 mixer operator, 1 mason, 5-6 laborers)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "J5",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "J7",
+          "name": "Jacket form removal",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "after about 24 h",
+          "predecessors": [
+            {
+              "activity": "J6",
+              "type": "FS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "J8",
+          "name": "Jacket curing",
+          "mode": "fixed",
+          "durationWd": 7,
+          "basis": "see FT5; micro-concrete per manufacturer",
+          "predecessors": [
+            {
+              "activity": "J6",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "col_surface_m2": 96,
+        "jacket_dowels_pcs": 192,
+        "jacket_rebar_kg": 1500,
+        "jacket_form_m2": 110,
+        "jacket_concrete_m3": 8
+      },
+      "levelChain": {
+        "type": "SS",
+        "from": "J1",
+        "to": "J1",
+        "lagWd": 5
+      },
+      "notes": ""
+    },
+    {
+      "id": "F12-BJK",
+      "name": "Beam jacketing",
+      "category": "Retrofit",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "BJ1",
+          "name": "Surface preparation and chipping",
+          "mode": "rate",
+          "quantityKey": "beam_surface_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 6,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 2,
+          "predecessors": []
+        },
+        {
+          "code": "BJ2",
+          "name": "Drilling through slab/beam for ties and dowels",
+          "mode": "rate",
+          "quantityKey": "beam_holes_pcs",
+          "unit": "pcs",
+          "ratePerCrewDay": 15,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "BJ1",
+              "type": "SS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "BJ3",
+          "name": "Beam jacket rebar",
+          "mode": "rate",
+          "quantityKey": "beam_jacket_rebar_kg",
+          "unit": "kg",
+          "ratePerCrewDay": 250,
+          "crew": "1 steelman + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "BJ1",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "BJ2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "BJ4",
+          "name": "Beam jacket formwork and shoring",
+          "mode": "rate",
+          "quantityKey": "beam_jacket_form_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 8,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "BJ3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "BJ5",
+          "name": "Micro-concrete / grout pour",
+          "mode": "rate",
+          "quantityKey": "beam_jacket_concrete_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 3,
+          "crew": "site-mix crew (1 mixer operator, 1 mason, 5-6 laborers)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "BJ4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "BJ6",
+          "name": "Curing",
+          "mode": "fixed",
+          "durationWd": 7,
+          "basis": "per manufacturer / specs",
+          "predecessors": [
+            {
+              "activity": "BJ5",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "BJ7",
+          "name": "Remove forms and shoring",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "planning lag 7 working days after pour",
+          "predecessors": [
+            {
+              "activity": "BJ5",
+              "type": "FS",
+              "lagWd": 7
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "beam_surface_m2": 60,
+        "beam_holes_pcs": 120,
+        "beam_jacket_rebar_kg": 1000,
+        "beam_jacket_form_m2": 70,
+        "beam_jacket_concrete_m3": 5
+      },
+      "levelChain": {
+        "type": "SS",
+        "from": "BJ1",
+        "to": "BJ1",
+        "lagWd": 5
+      },
+      "notes": ""
+    },
+    {
+      "id": "F13-EPX",
+      "name": "Epoxy crack injection",
+      "category": "Retrofit",
+      "repeatPer": "level or area",
+      "activities": [
+        {
+          "code": "EP1",
+          "name": "Crack mapping and marking",
+          "mode": "rate",
+          "quantityKey": "crack_length_m",
+          "unit": "lm",
+          "ratePerCrewDay": 50,
+          "crew": "1 engineer/inspector + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "EP2",
+          "name": "Surface cleaning, port installation and surface seal",
+          "mode": "rate",
+          "quantityKey": "crack_length_m",
+          "unit": "lm",
+          "ratePerCrewDay": 15,
+          "crew": "1 applicator + 1 helper (trained for the product)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "EP1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "EP3",
+          "name": "Surface seal cure",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "per manufacturer",
+          "predecessors": [
+            {
+              "activity": "EP2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "EP4",
+          "name": "Epoxy injection",
+          "mode": "rate",
+          "quantityKey": "crack_length_m",
+          "unit": "lm",
+          "ratePerCrewDay": 10,
+          "crew": "1 applicator + 1 helper (trained for the product)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "EP3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "EP5",
+          "name": "Epoxy cure, port removal and grinding",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "per manufacturer",
+          "predecessors": [
+            {
+              "activity": "EP4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "crack_length_m": 60
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F14-CFRP",
+      "name": "CFRP wrapping (columns/beams)",
+      "category": "Retrofit",
+      "repeatPer": "level or area",
+      "activities": [
+        {
+          "code": "CF1",
+          "name": "Surface preparation (grinding, corner rounding)",
+          "mode": "rate",
+          "quantityKey": "cfrp_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 10,
+          "crew": "1 applicator + 1 helper (trained for the product)",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "CF2",
+          "name": "Primer and putty",
+          "mode": "rate",
+          "quantityKey": "cfrp_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 20,
+          "crew": "1 applicator + 1 helper (trained for the product)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "CF1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "CF3",
+          "name": "CFRP sheet application (saturant + fabric)",
+          "mode": "rate",
+          "quantityKey": "cfrp_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 10,
+          "crew": "1 applicator + 1 helper (trained for the product)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "CF2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "CF4",
+          "name": "Protective / fire coating",
+          "mode": "rate",
+          "quantityKey": "cfrp_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 25,
+          "crew": "1 painter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "CF3",
+              "type": "FS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "CF5",
+          "name": "System cure",
+          "mode": "fixed",
+          "durationWd": 7,
+          "basis": "per CFRP system manufacturer",
+          "predecessors": [
+            {
+              "activity": "CF3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "CF6",
+          "name": "Pull-off test and inspection",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "CF5",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "cfrp_area_m2": 80
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F15-SPALL",
+      "name": "Concrete spall / patch repair",
+      "category": "Retrofit",
+      "repeatPer": "level or area",
+      "activities": [
+        {
+          "code": "SP1",
+          "name": "Chipping of delaminated concrete",
+          "mode": "rate",
+          "quantityKey": "spall_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 2,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "SP2",
+          "name": "Rebar cleaning, corrosion treatment, supplementary bars",
+          "mode": "rate",
+          "quantityKey": "spall_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 4,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SP1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SP3",
+          "name": "Bonding agent and repair mortar",
+          "mode": "rate",
+          "quantityKey": "spall_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 3,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SP2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SP4",
+          "name": "Repair mortar curing",
+          "mode": "fixed",
+          "durationWd": 3,
+          "basis": "per manufacturer",
+          "predecessors": [
+            {
+              "activity": "SP3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "spall_area_m2": 12
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F16-SHW",
+      "name": "Shear wall addition (RC infill wall)",
+      "category": "Retrofit",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "SW1",
+          "name": "Roughening of contact surfaces",
+          "mode": "rate",
+          "quantityKey": "sw_contact_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 6,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "SW2",
+          "name": "Drilling and dowel anchoring",
+          "mode": "rate",
+          "quantityKey": "sw_dowels_pcs",
+          "unit": "pcs",
+          "ratePerCrewDay": 30,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SW1",
+              "type": "SS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "SW3",
+          "name": "Anchor adhesive cure",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "per manufacturer",
+          "predecessors": [
+            {
+              "activity": "SW2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SW4",
+          "name": "Wall rebar",
+          "mode": "rate",
+          "quantityKey": "sw_rebar_kg",
+          "unit": "kg",
+          "ratePerCrewDay": 300,
+          "crew": "1 steelman + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SW1",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "SW3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SW5",
+          "name": "Wall formwork (both faces)",
+          "mode": "rate",
+          "quantityKey": "sw_form_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 12,
+          "crew": "2 carpenters + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SW4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SW6",
+          "name": "Wall concrete pour",
+          "mode": "rate",
+          "quantityKey": "sw_concrete_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 6,
+          "crew": "site-mix crew (1 mixer operator, 1 mason, 5-6 laborers)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SW5",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SW7",
+          "name": "Top-gap grouting and form removal",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "after about 24 h",
+          "predecessors": [
+            {
+              "activity": "SW6",
+              "type": "FS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "SW8",
+          "name": "Wall curing",
+          "mode": "fixed",
+          "durationWd": 7,
+          "basis": "see FT5",
+          "predecessors": [
+            {
+              "activity": "SW6",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "sw_contact_m2": 24,
+        "sw_dowels_pcs": 120,
+        "sw_rebar_kg": 900,
+        "sw_form_m2": 60,
+        "sw_concrete_m3": 6
+      },
+      "levelChain": {
+        "type": "FS",
+        "from": "SW6",
+        "to": "SW1",
+        "lagWd": 1
+      },
+      "notes": ""
+    },
+    {
+      "id": "F17-BRACE",
+      "name": "Steel bracing installation",
+      "category": "Retrofit",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "SB1",
+          "name": "Shop drawings and approval",
+          "mode": "fixed",
+          "durationWd": 5,
+          "basis": "admin",
+          "predecessors": []
+        },
+        {
+          "code": "SB2",
+          "name": "Fabrication of braces and gusset plates",
+          "mode": "rate",
+          "quantityKey": "brace_steel_t",
+          "unit": "t",
+          "ratePerCrewDay": 0.8,
+          "crew": "1 welder + 1 fitter + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SB1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SB3",
+          "name": "Post-installed anchors at connections",
+          "mode": "rate",
+          "quantityKey": "brace_anchors_pcs",
+          "unit": "pcs",
+          "ratePerCrewDay": 25,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SB1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SB4",
+          "name": "Anchor adhesive cure",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "per manufacturer",
+          "predecessors": [
+            {
+              "activity": "SB3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SB5",
+          "name": "Brace erection and welding",
+          "mode": "rate",
+          "quantityKey": "brace_steel_t",
+          "unit": "t",
+          "ratePerCrewDay": 0.8,
+          "crew": "1 welder + 1 fitter + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "SB2",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "SB4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SB6",
+          "name": "Weld inspection",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "SB5",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "SB7",
+          "name": "Base plate grouting and touch-up paint",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "SB5",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "brace_steel_t": 3,
+        "brace_anchors_pcs": 64
+      },
+      "levelChain": {
+        "type": "FS",
+        "from": "SB5",
+        "to": "SB5",
+        "lagWd": 0
+      },
+      "notes": ""
+    },
+    {
+      "id": "F18-ANCH",
+      "name": "Post-installed rebar / chemical anchors",
+      "category": "Retrofit",
+      "repeatPer": "area",
+      "activities": [
+        {
+          "code": "AN1",
+          "name": "Rebar scanning and marking",
+          "mode": "rate",
+          "quantityKey": "anchors_pcs",
+          "unit": "pcs",
+          "ratePerCrewDay": 40,
+          "crew": "1 technician + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "AN2",
+          "name": "Drilling and hole cleaning",
+          "mode": "rate",
+          "quantityKey": "anchors_pcs",
+          "unit": "pcs",
+          "ratePerCrewDay": 30,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "AN1",
+              "type": "SS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "AN3",
+          "name": "Adhesive injection and bar insertion",
+          "mode": "rate",
+          "quantityKey": "anchors_pcs",
+          "unit": "pcs",
+          "ratePerCrewDay": 40,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "AN2",
+              "type": "SS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "AN4",
+          "name": "Adhesive cure",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "per manufacturer",
+          "predecessors": [
+            {
+              "activity": "AN3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "AN5",
+          "name": "Pull-out test",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "AN4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "anchors_pcs": 150
+      },
+      "levelChain": null,
+      "notes": "AN2 and AN3 use SS links; until FF links exist, the generator must also check that AN3 does not finish before AN2."
+    },
+    {
+      "id": "F19-FTGEN",
+      "name": "Footing enlargement",
+      "category": "Retrofit",
+      "repeatPer": "footing group",
+      "activities": [
+        {
+          "code": "FE1",
+          "name": "Excavation around existing footing",
+          "mode": "rate",
+          "quantityKey": "fe_excavation_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 10,
+          "crew": "4 laborers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "FE2",
+          "name": "Chipping and roughening of existing footing",
+          "mode": "rate",
+          "quantityKey": "fe_surface_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 6,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "FE1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "FE3",
+          "name": "Drilling and dowel anchoring",
+          "mode": "rate",
+          "quantityKey": "fe_dowels_pcs",
+          "unit": "pcs",
+          "ratePerCrewDay": 25,
+          "crew": "1 skilled + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "FE2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "FE4",
+          "name": "Anchor adhesive cure",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "per manufacturer",
+          "predecessors": [
+            {
+              "activity": "FE3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "FE5",
+          "name": "Rebar",
+          "mode": "rate",
+          "quantityKey": "fe_rebar_kg",
+          "unit": "kg",
+          "ratePerCrewDay": 300,
+          "crew": "1 steelman + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "FE4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "FE6",
+          "name": "Formwork",
+          "mode": "rate",
+          "quantityKey": "fe_form_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 10,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "FE5",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "FE7",
+          "name": "Concrete pour",
+          "mode": "rate",
+          "quantityKey": "fe_concrete_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 8,
+          "crew": "site-mix crew (1 mixer operator, 1 mason, 5-6 laborers)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "FE6",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "FE8",
+          "name": "Curing",
+          "mode": "fixed",
+          "durationWd": 7,
+          "basis": "see FT5",
+          "predecessors": [
+            {
+              "activity": "FE7",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "FE9",
+          "name": "Backfill and compaction",
+          "mode": "rate",
+          "quantityKey": "fe_backfill_m3",
+          "unit": "m3",
+          "ratePerCrewDay": 15,
+          "crew": "4 laborers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "FE7",
+              "type": "FS",
+              "lagWd": 3
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "fe_excavation_m3": 40,
+        "fe_surface_m2": 30,
+        "fe_dowels_pcs": 100,
+        "fe_rebar_kg": 1200,
+        "fe_form_m2": 40,
+        "fe_concrete_m3": 16,
+        "fe_backfill_m3": 40
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F20-CHB",
+      "name": "CHB walls",
+      "category": "Architectural",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "W1",
+          "name": "Wall layout and starter bars",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "mason + helper",
+          "predecessors": []
+        },
+        {
+          "code": "W2",
+          "name": "CHB laying with vertical/horizontal bars",
+          "mode": "rate",
+          "quantityKey": "chb_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 10,
+          "crew": "1 mason + 1 helper",
+          "defaultCrews": 2,
+          "predecessors": [
+            {
+              "activity": "W1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "W3",
+          "name": "Stiffeners, lintels and sill beams (form + pour)",
+          "mode": "rate",
+          "quantityKey": "stiffener_length_m",
+          "unit": "lm",
+          "ratePerCrewDay": 10,
+          "crew": "1 carpenter + 1 mason + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "W2",
+              "type": "SS",
+              "lagWd": 3
+            }
+          ]
+        },
+        {
+          "code": "W4",
+          "name": "CHB walls complete (milestone)",
+          "mode": "fixed",
+          "durationWd": 0,
+          "basis": "milestone",
+          "predecessors": [
+            {
+              "activity": "W2",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "W3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "chb_area_m2": 250,
+        "stiffener_length_m": 80
+      },
+      "levelChain": {
+        "type": "SS",
+        "from": "W2",
+        "to": "W1",
+        "lagWd": 5
+      },
+      "notes": "W3 overlaps W2 through an SS link; milestone W4 waits for both."
+    },
+    {
+      "id": "F21-PLAS",
+      "name": "Plastering",
+      "category": "Architectural",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "P1",
+          "name": "Scaffolding and surface preparation",
+          "mode": "rate",
+          "quantityKey": "plaster_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 80,
+          "crew": "2 helpers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "P2",
+          "name": "Plastering (scratch + finish coat)",
+          "mode": "rate",
+          "quantityKey": "plaster_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 15,
+          "crew": "1 mason + 1 helper",
+          "defaultCrews": 3,
+          "predecessors": [
+            {
+              "activity": "P1",
+              "type": "SS",
+              "lagWd": 1
+            }
+          ]
+        },
+        {
+          "code": "P3",
+          "name": "Plaster wet curing",
+          "mode": "fixed",
+          "durationWd": 3,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "P2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "plaster_area_m2": 500
+      },
+      "levelChain": {
+        "type": "SS",
+        "from": "P2",
+        "to": "P1",
+        "lagWd": 5
+      },
+      "notes": ""
+    },
+    {
+      "id": "F22-TILE",
+      "name": "Floor tiling",
+      "category": "Architectural",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "TL1",
+          "name": "Surface preparation and leveling screed",
+          "mode": "rate",
+          "quantityKey": "tile_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 20,
+          "crew": "1 mason + 1 helper",
+          "defaultCrews": 2,
+          "predecessors": []
+        },
+        {
+          "code": "TL2",
+          "name": "Screed set time",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "TL1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "TL3",
+          "name": "Tile setting",
+          "mode": "rate",
+          "quantityKey": "tile_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 8,
+          "crew": "1 tile setter + 1 helper",
+          "defaultCrews": 3,
+          "predecessors": [
+            {
+              "activity": "TL2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "TL4",
+          "name": "Grouting and cleaning",
+          "mode": "rate",
+          "quantityKey": "tile_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 40,
+          "crew": "1 tile setter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "TL3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "tile_area_m2": 300
+      },
+      "levelChain": {
+        "type": "SS",
+        "from": "TL3",
+        "to": "TL1",
+        "lagWd": 5
+      },
+      "notes": ""
+    },
+    {
+      "id": "F23-CEIL",
+      "name": "Ceiling",
+      "category": "Architectural",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "CL1",
+          "name": "Metal furring and hangers",
+          "mode": "rate",
+          "quantityKey": "ceiling_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 15,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 2,
+          "predecessors": []
+        },
+        {
+          "code": "CL2",
+          "name": "Ceiling board installation",
+          "mode": "rate",
+          "quantityKey": "ceiling_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 20,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 2,
+          "predecessors": [
+            {
+              "activity": "CL1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "CL3",
+          "name": "Joint treatment and sanding",
+          "mode": "rate",
+          "quantityKey": "ceiling_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 30,
+          "crew": "1 painter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "CL2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "ceiling_area_m2": 400
+      },
+      "levelChain": {
+        "type": "SS",
+        "from": "CL1",
+        "to": "CL1",
+        "lagWd": 5
+      },
+      "notes": ""
+    },
+    {
+      "id": "F24-PAINT",
+      "name": "Painting",
+      "category": "Architectural",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "PT1",
+          "name": "Surface preparation and skim coat / putty",
+          "mode": "rate",
+          "quantityKey": "paint_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 40,
+          "crew": "1 painter + 1 helper",
+          "defaultCrews": 2,
+          "predecessors": []
+        },
+        {
+          "code": "PT2",
+          "name": "Primer",
+          "mode": "rate",
+          "quantityKey": "paint_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 60,
+          "crew": "1 painter + 1 helper",
+          "defaultCrews": 2,
+          "predecessors": [
+            {
+              "activity": "PT1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "PT3",
+          "name": "First finish coat",
+          "mode": "rate",
+          "quantityKey": "paint_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 50,
+          "crew": "1 painter + 1 helper",
+          "defaultCrews": 2,
+          "predecessors": [
+            {
+              "activity": "PT2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "PT4",
+          "name": "Second finish coat",
+          "mode": "rate",
+          "quantityKey": "paint_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 50,
+          "crew": "1 painter + 1 helper",
+          "defaultCrews": 2,
+          "predecessors": [
+            {
+              "activity": "PT3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "paint_area_m2": 900
+      },
+      "levelChain": {
+        "type": "SS",
+        "from": "PT1",
+        "to": "PT1",
+        "lagWd": 5
+      },
+      "notes": ""
+    },
+    {
+      "id": "F25-DW",
+      "name": "Doors and windows",
+      "category": "Architectural",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "DW1",
+          "name": "Door jambs and frames",
+          "mode": "rate",
+          "quantityKey": "doors_sets",
+          "unit": "sets",
+          "ratePerCrewDay": 6,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "DW2",
+          "name": "Window frames and glazing",
+          "mode": "rate",
+          "quantityKey": "windows_sets",
+          "unit": "sets",
+          "ratePerCrewDay": 4,
+          "crew": "1 installer + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "DW3",
+          "name": "Door panels and hardware",
+          "mode": "rate",
+          "quantityKey": "doors_sets",
+          "unit": "sets",
+          "ratePerCrewDay": 6,
+          "crew": "1 carpenter + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "DW1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "DW4",
+          "name": "Sealant, adjustment and cleaning",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "DW2",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "DW3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "doors_sets": 12,
+        "windows_sets": 16
+      },
+      "levelChain": null,
+      "notes": "In practice DW1 is set during wall works and DW3 after painting; set those cross-links when generating."
+    },
+    {
+      "id": "F26-ROOF",
+      "name": "Roofing",
+      "category": "Architectural",
+      "repeatPer": "package",
+      "activities": [
+        {
+          "code": "RF1",
+          "name": "Roof framing / purlins installation",
+          "mode": "rate",
+          "quantityKey": "roof_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 50,
+          "crew": "1 welder + 1 fitter + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "RF2",
+          "name": "Roof sheet installation",
+          "mode": "rate",
+          "quantityKey": "roof_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 60,
+          "crew": "1 roofer + 2 helpers",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "RF1",
+              "type": "SS",
+              "lagWd": 2
+            }
+          ]
+        },
+        {
+          "code": "RF3",
+          "name": "Flashing, ridge roll and gutters",
+          "mode": "rate",
+          "quantityKey": "gutter_length_m",
+          "unit": "lm",
+          "ratePerCrewDay": 20,
+          "crew": "1 roofer + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "RF2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "RF4",
+          "name": "Downspouts and water test",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "RF3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "roof_area_m2": 420,
+        "gutter_length_m": 80
+      },
+      "levelChain": null,
+      "notes": "RF2 uses an SS link; check that RF2 does not finish before RF1."
+    },
+    {
+      "id": "F27-WPRF",
+      "name": "Waterproofing (roof deck / wet areas)",
+      "category": "Architectural",
+      "repeatPer": "area",
+      "activities": [
+        {
+          "code": "WP1",
+          "name": "Surface preparation and repairs",
+          "mode": "rate",
+          "quantityKey": "wp_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 50,
+          "crew": "2 helpers",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "WP2",
+          "name": "Primer",
+          "mode": "rate",
+          "quantityKey": "wp_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 80,
+          "crew": "1 applicator + 1 helper (trained for the product)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "WP1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "WP3",
+          "name": "Membrane application (2 coats)",
+          "mode": "rate",
+          "quantityKey": "wp_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 40,
+          "crew": "1 applicator + 1 helper (trained for the product)",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "WP2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "WP4",
+          "name": "Flood test",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "commonly 24-48 h; follow specs",
+          "predecessors": [
+            {
+              "activity": "WP3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "WP5",
+          "name": "Protective screed",
+          "mode": "rate",
+          "quantityKey": "wp_area_m2",
+          "unit": "m2",
+          "ratePerCrewDay": 20,
+          "crew": "1 mason + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "WP4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "wp_area_m2": 200
+      },
+      "levelChain": null,
+      "notes": ""
+    },
+    {
+      "id": "F28-PLUMB",
+      "name": "Plumbing",
+      "category": "MEP",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "PL1",
+          "name": "Sanitary and water line rough-in",
+          "mode": "rate",
+          "quantityKey": "plumb_points",
+          "unit": "points",
+          "ratePerCrewDay": 4,
+          "crew": "1 plumber + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "PL2",
+          "name": "Pressure / leak test",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "PL1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "PL3",
+          "name": "Fixture installation",
+          "mode": "rate",
+          "quantityKey": "fixtures_pcs",
+          "unit": "pcs",
+          "ratePerCrewDay": 6,
+          "crew": "1 plumber + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "PL2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "PL4",
+          "name": "Final test",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "PL3",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "plumb_points": 24,
+        "fixtures_pcs": 18
+      },
+      "levelChain": null,
+      "notes": "PL3 normally waits for tiling and painting; set that cross-link when generating."
+    },
+    {
+      "id": "F29-ELEC",
+      "name": "Electrical",
+      "category": "MEP",
+      "repeatPer": "level",
+      "activities": [
+        {
+          "code": "EL1",
+          "name": "Conduit and box rough-in",
+          "mode": "rate",
+          "quantityKey": "elec_points",
+          "unit": "points",
+          "ratePerCrewDay": 10,
+          "crew": "1 electrician + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": []
+        },
+        {
+          "code": "EL2",
+          "name": "Wire pulling",
+          "mode": "rate",
+          "quantityKey": "elec_points",
+          "unit": "points",
+          "ratePerCrewDay": 12,
+          "crew": "1 electrician + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "EL1",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "EL3",
+          "name": "Panel board installation",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "EL2",
+              "type": "SS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "EL4",
+          "name": "Devices and fixtures",
+          "mode": "rate",
+          "quantityKey": "elec_points",
+          "unit": "points",
+          "ratePerCrewDay": 20,
+          "crew": "1 electrician + 1 helper",
+          "defaultCrews": 1,
+          "predecessors": [
+            {
+              "activity": "EL2",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "EL5",
+          "name": "Insulation and continuity test",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "EL3",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "EL4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {
+        "elec_points": 80
+      },
+      "levelChain": null,
+      "notes": "EL4 normally waits for painting; set that cross-link when generating."
+    },
+    {
+      "id": "F30-TNC",
+      "name": "Testing, inspection and commissioning",
+      "category": "General",
+      "repeatPer": "project",
+      "activities": [
+        {
+          "code": "TC1",
+          "name": "Electrical testing and energization",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "",
+          "predecessors": []
+        },
+        {
+          "code": "TC2",
+          "name": "Plumbing and fire line testing",
+          "mode": "fixed",
+          "durationWd": 2,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "TC1",
+              "type": "SS",
+              "lagWd": 0
+            }
+          ]
+        },
+        {
+          "code": "TC3",
+          "name": "Structural inspection and engineer sign-off",
+          "mode": "fixed",
+          "durationWd": 1,
+          "basis": "",
+          "predecessors": []
+        },
+        {
+          "code": "TC4",
+          "name": "As-built drawings",
+          "mode": "fixed",
+          "durationWd": 3,
+          "basis": "",
+          "predecessors": []
+        },
+        {
+          "code": "TC5",
+          "name": "Occupancy / final permit documents",
+          "mode": "fixed",
+          "durationWd": 3,
+          "basis": "",
+          "predecessors": [
+            {
+              "activity": "TC1",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "TC2",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "TC3",
+              "type": "FS",
+              "lagWd": 0
+            },
+            {
+              "activity": "TC4",
+              "type": "FS",
+              "lagWd": 0
+            }
+          ]
+        }
+      ],
+      "sampleQuantities": {},
+      "levelChain": null,
+      "notes": ""
+    }
+  ],
+  "suggestedCrossLinks": [
+    {
+      "from": "F01-MOB:M4",
+      "to": "*first activity of every other fragnet*",
+      "type": "FS",
+      "lagWd": 0,
+      "note": "nothing starts before site setup"
+    },
+    {
+      "from": "F03-HACK:H4",
+      "to": "F11-CJK:J1",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F03-HACK:H4",
+      "to": "F12-BJK:BJ1",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F13-EPX:EP5",
+      "to": "F11-CJK:J4",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level",
+      "note": "crack injection before the jacket covers the column"
+    },
+    {
+      "from": "F05-FTG:FT4",
+      "to": "F06-COL:C1",
+      "type": "FS",
+      "lagWd": 3,
+      "scope": "ground level"
+    },
+    {
+      "from": "F06-COL:C3",
+      "to": "F07-BMS:B1",
+      "type": "FS",
+      "lagWd": 1,
+      "scope": "same level"
+    },
+    {
+      "from": "F07-BMS:B4",
+      "to": "F06-COL:C1",
+      "type": "FS",
+      "lagWd": 3,
+      "scope": "next level up"
+    },
+    {
+      "from": "F20-CHB:W2",
+      "to": "F28-PLUMB:PL1",
+      "type": "SS",
+      "lagWd": 1,
+      "scope": "same level"
+    },
+    {
+      "from": "F20-CHB:W2",
+      "to": "F29-ELEC:EL1",
+      "type": "SS",
+      "lagWd": 1,
+      "scope": "same level"
+    },
+    {
+      "from": "F20-CHB:W2",
+      "to": "F25-DW:DW1",
+      "type": "SS",
+      "lagWd": 3,
+      "scope": "same level"
+    },
+    {
+      "from": "F20-CHB:W2",
+      "to": "F21-PLAS:P1",
+      "type": "SS",
+      "lagWd": 3,
+      "scope": "same level"
+    },
+    {
+      "from": "F21-PLAS:P2",
+      "to": "F22-TILE:TL1",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F28-PLUMB:PL2",
+      "to": "F22-TILE:TL1",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F29-ELEC:EL2",
+      "to": "F23-CEIL:CL2",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F28-PLUMB:PL1",
+      "to": "F23-CEIL:CL2",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F21-PLAS:P2",
+      "to": "F24-PAINT:PT1",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F23-CEIL:CL3",
+      "to": "F24-PAINT:PT2",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F24-PAINT:PT3",
+      "to": "F25-DW:DW3",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F24-PAINT:PT3",
+      "to": "F29-ELEC:EL4",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F22-TILE:TL4",
+      "to": "F28-PLUMB:PL3",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "same level"
+    },
+    {
+      "from": "F27-WPRF:WP4",
+      "to": "F22-TILE:TL1",
+      "type": "FS",
+      "lagWd": 0,
+      "scope": "wet areas of the same level"
+    },
+    {
+      "from": "*last activity of every other fragnet*",
+      "to": "F30-TNC:TC1",
+      "type": "FS",
+      "lagWd": 0
+    },
+    {
+      "from": "F30-TNC:TC5",
+      "to": "F02-DEMOB:D1",
+      "type": "FS",
+      "lagWd": 0
+    }
+  ]
+}
