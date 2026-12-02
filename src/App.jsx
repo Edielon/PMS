@@ -15,6 +15,7 @@ import {
   validDate,
 } from './lib/core';
 import { computeAll } from './lib/engine';
+import { migrateDB } from './lib/cpm/migrate';
 import {
   Btn,
   Check,
@@ -176,12 +177,12 @@ export function loadDB() {
     const raw = window.localStorage.getItem(STORE_KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && d.version === 1 && Array.isArray(d.projects)) db = d;
+      if (d && (d.version === 1 || d.version === 2) && Array.isArray(d.projects)) db = migrateDB(d).db;
     }
   } catch (e) {
     storageOk = false;
   }
-  if (!db) db = seed();
+  if (!db) db = migrateDB(seed()).db;
   return {
     db,
     storageOk,
@@ -706,7 +707,7 @@ export function App() {
     [toast],
   );
   const resetDemo = useCallback(() => {
-    const fresh = seed();
+    const fresh = migrateDB(seed()).db;
     fresh.session = {
       ...fresh.session,
       loggedIn: true,
