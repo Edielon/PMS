@@ -233,6 +233,12 @@ export function ProjectsPage() {
           id,
           demo: false,
           baseline: null,
+          calendar: { workDays: [1, 2, 3, 4, 5, 6], holidays: [] },
+          nearCriticalThresholdWd: 5,
+          largeLagWd: 10,
+          targetFinish: null,
+          levels: [],
+          generationInstances: [],
           ...data,
         });
         d.costs.push({

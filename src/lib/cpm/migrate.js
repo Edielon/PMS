@@ -12,12 +12,21 @@ import { snapshotBaseline } from './baseline.js';
 
 const MON_FRI = [1, 2, 3, 4, 5];
 const MON_SAT = [1, 2, 3, 4, 5, 6];
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const dow = (iso) => new Date(iso + 'T00:00:00Z').getUTCDay();
 
 /** Run the CPM engine for one project of a version-2 db. */
 export function projectCPM(db, pid, { dataDate = null } = {}) {
   const p = db.projects.find((x) => x.id === pid);
-  const acts = db.activities.filter((a) => a.pid === pid);
+  // The prototype's progress fields (as, af, actual) are the source of truth for actuals;
+  // the Update progress form writes them. Map them onto the engine's names here.
+  const acts = db.activities
+    .filter((a) => a.pid === pid)
+    .map((a) =>
+      'as' in a || 'af' in a || 'actual' in a
+        ? { ...a, actualStart: a.as || null, actualFinish: a.af || null, percentComplete: num(a.actual) }
+        : a,
+    );
   return computeCPM({
     activities: acts,
     calendar: makeCalendar(p.calendar || {}),
@@ -41,6 +50,45 @@ export function cpmStart(p, acts) {
   return starts[0] && starts[0] < p.start ? starts[0] : p.start;
 }
 
+/**
+ * Give date-based activities (planned start/finish + single `pred`) a duration and a
+ * predecessor list that reproduce their planned dates (design D1). Used by the
+ * migration and by CSV import. Mutates db; appends notes to report.
+ */
+export function convertLegacyActivities(db, pid, ids, report = []) {
+  const p = db.projects.find((x) => x.id === pid);
+  const acts = db.activities.filter((a) => a.pid === pid);
+  const cal = makeCalendar(p.calendar || {});
+  const start = cpmStart(p, acts);
+  const idx = (iso) => indexOf(cal, start, iso);
+  const byId = Object.fromEntries(acts.map((a) => [a.id, a]));
+  const durOf = (a) => (a.ms ? 0 : Math.max(0, countWorkDays(cal, a.ps, a.pf)));
+  for (const id of ids) {
+    const a = byId[id];
+    if (!a) continue;
+    a.durationWd = durOf(a);
+    a.predecessors = String(a.pred || '')
+      .split(/[,;\s]+/)
+      .filter(Boolean)
+      .map((qid) => {
+        const q = byId[qid];
+        if (!q) return { activityId: qid, type: a.dep === 'SS' ? 'SS' : 'FS', lagWd: 0 };
+        const qEF = idx(q.ps) + durOf(q);
+        const fsLag = idx(a.ps) - qEF;
+        const ssLag = idx(a.ps) - idx(q.ps);
+        if (a.dep !== 'SS' && fsLag >= 0) return { activityId: qid, type: 'FS', lagWd: fsLag };
+        if (ssLag >= 0) return { activityId: qid, type: 'SS', lagWd: ssLag };
+        report.push({ pid, actId: a.id, note: `${a.id} starts before ${qid} starts; linked SS + 0, so its planned start is not reproduced.` });
+        return { activityId: qid, type: 'SS', lagWd: 0 };
+      });
+    a.percentComplete = a.actual ?? 0;
+    a.actualStart = a.as || null;
+    a.actualFinish = a.af || null;
+    delete a.crit;
+  }
+  return report;
+}
+
 export function migrateDB(db) {
   const report = [];
   if (db.version >= 2) return { db, report };
@@ -58,29 +106,7 @@ export function migrateDB(db) {
     });
     const cal = makeCalendar(p.calendar);
     const start = cpmStart(p, acts);
-    const idx = (iso) => indexOf(cal, start, iso);
-    const byId = Object.fromEntries(acts.map((a) => [a.id, a]));
-    for (const a of acts) {
-      a.durationWd = a.ms ? 0 : Math.max(0, countWorkDays(cal, a.ps, a.pf));
-      a.predecessors = String(a.pred || '')
-        .split(/[,;\s]+/)
-        .filter(Boolean)
-        .map((pid) => {
-          const q = byId[pid];
-          if (!q) return { activityId: pid, type: a.dep === 'SS' ? 'SS' : 'FS', lagWd: 0 };
-          const qEF = idx(q.ps) + (q.ms ? 0 : Math.max(0, countWorkDays(cal, q.ps, q.pf)));
-          const fsLag = idx(a.ps) - qEF;
-          const ssLag = idx(a.ps) - idx(q.ps);
-          if (a.dep !== 'SS' && fsLag >= 0) return { activityId: pid, type: 'FS', lagWd: fsLag };
-          if (ssLag >= 0) return { activityId: pid, type: 'SS', lagWd: ssLag };
-          report.push({ pid: p.id, actId: a.id, note: `${a.id} starts before ${pid} starts; linked SS + 0, so its planned start is not reproduced.` });
-          return { activityId: pid, type: 'SS', lagWd: 0 };
-        });
-      a.percentComplete = a.actual ?? 0;
-      a.actualStart = a.as || null;
-      a.actualFinish = a.af || null;
-      delete a.crit;
-    }
+    convertLegacyActivities(db, p.id, acts.map((a) => a.id), report);
     if (p.baseline) {
       const plan = computeCPM({ activities: acts, calendar: cal, projectStart: start, targetFinish: null });
       if (plan.ok) p.baseline.cpm = snapshotBaseline(plan);

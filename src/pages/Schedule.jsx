@@ -52,6 +52,11 @@ import {
   useApp,
 } from '../components/ui';
 import { RecLink } from './Dashboard';
+import { syncPlannedDates, approveBaseline as approveBaselineDb, predText } from '../lib/cpm/sync';
+import { convertLegacyActivities } from '../lib/cpm/migrate';
+import { ScheduleSettings } from './schedule/ScheduleSettings';
+import { PredecessorEditor, predecessorError } from './schedule/PredecessorEditor';
+import { CheckBadge, ColumnPicker, CritTag, FinishLine, FloatValue, cpmCols, useCpmColumns } from './schedule/CpmColumns';
 
 export const DEP_TYPES = [
   {
@@ -102,36 +107,27 @@ export function activityFields(C, editingId) {
       options: PEOPLE_LIST,
     },
     {
-      k: 'ps',
-      label: 'Planned start',
-      type: 'date',
+      k: 'durationWd',
+      label: 'Duration (working days)',
+      type: 'number',
       req: true,
+      min: 0,
+      step: 1,
+      hint: 'Whole working days on the project calendar. Use 0 for a milestone.',
     },
     {
-      k: 'pf',
-      label: 'Planned finish',
-      type: 'date',
-      req: true,
-      hint: 'For milestones, use the same date as the planned start.',
-    },
-    {
-      k: 'pred',
-      label: 'Predecessor',
-      type: 'select',
-      placeholder: 'None',
-      options: C.acts
-        .filter((a) => a.id !== editingId)
-        .map((a) => ({
-          v: a.id,
-          l: `${a.id} ${a.name}`,
-        })),
-    },
-    {
-      k: 'dep',
-      label: 'Dependency type',
-      type: 'select',
-      options: DEP_TYPES,
-      placeholder: void 0,
+      k: 'predecessors',
+      label: 'Predecessors',
+      type: 'custom',
+      full: true,
+      render: (val, set, err) => (
+        <PredecessorEditor
+          value={val}
+          onChange={set}
+          err={err}
+          options={C.acts.filter((a) => a.id !== editingId).map((a) => ({ v: a.id, l: `${a.id} ${a.name}` }))}
+        />
+      ),
     },
     {
       k: 'ms',
@@ -140,12 +136,17 @@ export function activityFields(C, editingId) {
     },
   ];
 }
+export const cleanPreds = (rows = []) =>
+  rows.map((r) => ({ activityId: r.activityId, type: r.type === 'SS' ? 'SS' : 'FS', lagWd: Number(r.lagWd) || 0 }));
 export const validateActivity = (v) => {
   const e = {};
-  if (validDate(v.ps) && validDate(v.pf) && v.pf < v.ps)
-    e.pf = 'Planned finish must be on or after the planned start. Change one of the dates.';
-  if (v.ms && validDate(v.ps) && v.pf !== v.ps)
-    e.pf = 'A milestone has zero duration. Set the planned finish equal to the planned start.';
+  const d = Number(v.durationWd);
+  if (v.durationWd !== '' && v.durationWd != null && (!Number.isInteger(d) || d < 0))
+    e.durationWd = 'Enter the duration as a whole number of working days, 0 or more.';
+  else if (v.ms && d !== 0) e.durationWd = 'A milestone has zero duration. Set the duration to 0.';
+  else if (!v.ms && d === 0) e.durationWd = 'A duration of 0 makes this a milestone. Tick the milestone box or enter at least 1 day.';
+  const pe = predecessorError(v.predecessors, v.id);
+  if (pe) e.predecessors = pe;
   return e;
 };
 export function SchedulePage() {
@@ -155,9 +156,21 @@ export function SchedulePage() {
   const [fSt, setFSt] = useState('');
   const [fWho, setFWho] = useState('');
   const [fGroup, setFGroup] = useState('');
+  const [fCrit, setFCrit] = useState('');
   const [sel, setSel] = useState(null);
   const [form, setForm] = useState(null);
   const [progress, setProgress] = useState(null);
+  const [cpmShown, toggleCpm] = useCpmColumns();
+  const [settings, setSettings] = useState(false);
+  useEffect(() => {
+    if (!C || !C.cpm || C.cpmStale || !C.cpm.ok) return;
+    const P0 = C.P;
+    if (P0.lastValidCpm && P0.lastValidCpm.finish === C.cpm.finish && JSON.stringify(P0.lastValidCpm.results) === JSON.stringify(C.cpm.results)) return;
+    update((d) => {
+      const p = d.projects.find((x) => x.id === P0.id);
+      if (p) p.lastValidCpm = C.cpm;
+    });
+  }, [C && C.cpm]);
   useEffect(() => {
     if (!intent) return;
     if (intent.open) setSel(intent.open);
@@ -181,10 +194,8 @@ export function SchedulePage() {
         desc: '',
         parent: '',
         assignee: user.name && PEOPLE_LIST.includes(user.name) ? user.name : PEOPLE.pe,
-        ps: rd,
-        pf: ms ? rd : addDays(rd, 14),
-        pred: '',
-        dep: 'FS',
+        durationWd: ms ? 0 : 5,
+        predecessors: [],
         ms: !!ms,
       },
     });
@@ -202,13 +213,18 @@ export function SchedulePage() {
           desc: v.desc || '',
           parent: v.parent || '',
           assignee: v.assignee,
-          ps: v.ps,
-          pf: v.pf,
+          ps: rd,
+          pf: rd,
           as: '',
           af: '',
           actual: 0,
-          pred: v.pred || '',
-          dep: v.dep || 'FS',
+          durationWd: Number(v.durationWd),
+          predecessors: cleanPreds(v.predecessors),
+          pred: (v.predecessors[0] || {}).activityId || '',
+          dep: (v.predecessors[0] || {}).type || 'FS',
+          percentComplete: 0,
+          actualStart: null,
+          actualFinish: null,
           ms: !!v.ms,
           reason: '',
           ca: '',
@@ -223,56 +239,42 @@ export function SchedulePage() {
           desc: v.desc,
           parent: v.parent,
           assignee: v.assignee,
-          ps: v.ps,
-          pf: v.pf,
-          pred: v.pred || '',
-          dep: v.dep || 'FS',
+          durationWd: Number(v.durationWd),
+          predecessors: cleanPreds(v.predecessors),
+          pred: (v.predecessors[0] || {}).activityId || '',
+          dep: (v.predecessors[0] || {}).type || 'FS',
           ms: !!v.ms,
           by: user.name,
           at: rd,
         });
       }
+      syncPlannedDates(d, P.id);
     });
-    const pred = C.actById[v.pred];
-    if (pred && (v.dep || 'FS') === 'FS' && v.ps <= pred.pf)
-      toast(
-        'warning',
-        `Planned start is on or before the finish of predecessor ${pred.id} (${fmtD(pred.pf)}). Check the dependency.`,
-      );
     const old = isNew ? null : C.actById[id];
     log(
       isNew ? (v.ms ? 'Milestone created' : 'Activity added') : 'Activity edited',
       'Schedule',
       id,
-      old ? `${fmtD(old.ps)} to ${fmtD(old.pf)}` : '\u2014',
-      `${fmtD(v.ps)} to ${fmtD(v.pf)}`,
+      old ? `${old.durationWd} wd; ${predText(old.predecessors) || 'no predecessors'}` : '\u2014',
+      `${v.durationWd} wd; ${predText(cleanPreds(v.predecessors)) || 'no predecessors'}`,
     );
     toast('success', `${isNew ? 'Added' : 'Saved'} ${id} ${v.name}.`);
     setForm(null);
   };
   const approveBaseline = async () => {
     if (!guard('Schedule', 'a')) return;
+    if (C.cpmStale) {
+      toast('error', 'The schedule has errors. Fix the errors listed under Schedule check before approving a baseline.');
+      return;
+    }
     const ok = await confirm({
       title: 'Approve schedule baseline?',
-      message: `This records the current planned dates of ${C.acts.length} activities as the approved baseline for ${P.name}. Baseline variances will be measured against these dates.`,
+      message: `This records the current CPM dates and float of ${C.acts.length} activities as the approved baseline for ${P.name}. Planned dates are set to the calculated early dates, and float erosion will be measured against this baseline.`,
       ok: 'Approve baseline',
     });
     if (!ok) return;
     update((d) => {
-      const p = d.projects.find((x) => x.id === P.id);
-      p.baseline = {
-        date: rd,
-        by: user.name,
-        acts: Object.fromEntries(
-          C.acts.map((a) => [
-            a.id,
-            {
-              ps: a.ps,
-              pf: a.pf,
-            },
-          ]),
-        ),
-      };
+      approveBaselineDb(d, P.id, { date: rd, by: user.name });
     });
     log('Schedule baseline approved', 'Schedule', 'Baseline', P.baseline ? fmtD(P.baseline.date) : '\u2014', fmtD(rd));
     toast('success', 'Schedule baseline approved.');
@@ -284,6 +286,7 @@ export function SchedulePage() {
       (!fSt || (fSt === 'done' ? a.closed : !a.closed && a.st === fSt)) &&
       (!fWho || a.assignee === fWho) &&
       (!fGroup || a.parent === fGroup) &&
+      (!fCrit || a.isCritical || (fCrit === 'near' && a.isNearCritical)) &&
       (!q || `${a.id} ${a.wbs} ${a.name} ${a.assignee} ${a.reason}`.toLowerCase().includes(q.toLowerCase())),
   );
   const delayed = C.acts.filter((a) => !a.closed && ['red', 'yellow'].includes(a.st));
@@ -370,6 +373,16 @@ export function SchedulePage() {
       />
       <FilterSelect label="Responsible" value={fWho} onChange={setFWho} options={people} />
       <FilterSelect label="WBS group" value={fGroup} onChange={setFGroup} options={groups} />
+      <FilterSelect
+        label="Critical path"
+        value={fCrit}
+        onChange={setFCrit}
+        options={[
+          { v: 'crit', l: 'Critical only' },
+          { v: 'near', l: 'Critical + near-critical' },
+        ]}
+      />
+      {tab === 'table' && <ColumnPicker shown={cpmShown} toggle={toggleCpm} />}
     </Toolbar>
   );
   return (
@@ -409,6 +422,19 @@ export function SchedulePage() {
               {P.baseline ? 'Re-baseline schedule' : 'Approve baseline'}
             </Btn>
           )}
+          <FinishLine C={C} />
+          {can('Schedule', 'e') && (
+            <Btn size="sm" icon="Settings2" onClick={() => setSettings(true)}>
+              Schedule settings
+            </Btn>
+          )}
+          {C.cpm && <CheckBadge C={C} onOpenAct={setSel} />}
+          {P.interimLogic && (
+            <Chip tone="orange">
+              <Icon n="Info" s={14} />
+              Interim logic, pending Hanny
+            </Chip>
+          )}
           <span className="text-sub">
             {'Planned '}
             {pct(C.plannedProg, 1)}
@@ -418,6 +444,11 @@ export function SchedulePage() {
             {pts(C.sv)}
           </span>
         </div>
+        {C.cpmStale && (
+          <Notice tone="red" icon="OctagonX" className="mt-3">
+            Schedule has errors. Showing the last valid result. Open the schedule check to see what to fix.
+          </Notice>
+        )}
       </PageHead>
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="Schedule views" />
       {tab === 'table' && (
@@ -428,6 +459,7 @@ export function SchedulePage() {
             rows={rows}
             onRow={(a) => setSel(a.id)}
             cols={[
+              ...[
               {
                 k: 'id',
                 label: 'ID',
@@ -513,6 +545,8 @@ export function SchedulePage() {
                   );
                 },
               },
+              ],
+              ...cpmCols(C, cpmShown),
             ]}
           />
         </>
@@ -544,11 +578,10 @@ export function SchedulePage() {
                 desc: a.desc,
                 parent: a.parent,
                 assignee: a.assignee,
-                ps: a.ps,
-                pf: a.pf,
-                pred: a.pred,
-                dep: a.dep,
+                durationWd: a.durationWd,
+                predecessors: (a.predecessors || []).map((x) => ({ ...x })),
                 ms: a.ms,
+                id: a.id,
               },
             });
           }}
@@ -566,6 +599,7 @@ export function SchedulePage() {
         submitLabel={form && form.mode === 'add' ? 'Add to schedule' : 'Save changes'}
       />
       {progress && <ProgressModal C={C} initId={progress.id} onClose={() => setProgress(null)} />}
+      <ScheduleSettings open={settings} onClose={() => setSettings(false)} P={P} update={update} log={log} toast={toast} guard={guard} />
     </div>
   );
 }
@@ -740,8 +774,10 @@ export function ActivityPanel({ id, onClose, onEdit }) {
   const costs = C.costs.filter((c) => c.act === a.id);
   const dcs = C.delayCosts.filter((d) => d.act === a.id);
   const cas = C.actions.filter((x) => x.related === a.id);
-  const succ = C.acts.filter((x) => x.pred === a.id);
-  const pred = C.actById[a.pred];
+  const succ = C.acts.filter((x) => (x.predecessors || []).some((p) => p.activityId === a.id));
+  const preds = (a.predecessors || []).map((p) => ({ ...p, act: C.actById[p.activityId] }));
+  const r = a.cpm;
+  const bTF = C.cpmBaseline && C.cpmBaseline.acts[a.id] ? C.cpmBaseline.acts[a.id].TF : null;
   const bl = C.P.baseline && C.P.baseline.acts && C.P.baseline.acts[a.id];
   const doLink = () => {
     if (!guard('Schedule', 'e')) return;
@@ -798,6 +834,7 @@ export function ActivityPanel({ id, onClose, onEdit }) {
       });
       d.activities.forEach((x) => {
         if (x.pred === a.id) x.pred = '';
+        if (x.predecessors) x.predecessors = x.predecessors.filter((p) => p.activityId !== a.id);
       });
     });
     log('Activity deleted', 'Schedule', a.id, a.name, '\u2014');
@@ -888,10 +925,20 @@ export function ActivityPanel({ id, onClose, onEdit }) {
               ['Planned finish', fmtD(a.pf)],
               ['Actual start', fmtD(a.as)],
               ['Actual finish', fmtD(a.af)],
-              ['Duration', a.ms ? 'Milestone (0 days)' : `${a.dur} calendar days`],
-              ['Remaining duration', `${a.remaining} days`],
-              ['Predecessor', pred ? `${pred.id} ${pred.name} (${a.dep})` : 'None'],
+              ['Duration', a.ms ? 'Milestone (0 working days)' : `${a.durationWd} working days`],
+              ['Remaining duration', r ? `${r.remainingWd} working days` : `${a.remaining} days`],
+              [
+                'Predecessors',
+                preds.length ? preds.map((p) => `${p.activityId} ${p.act ? p.act.name : '(missing)'} ${p.type}+${p.lagWd}`).join('; ') : 'None',
+              ],
               ['Successors', succ.length ? succ.map((s) => s.id).join(', ') : 'None'],
+              ['Early start / finish (ES / EF)', r ? `${fmtD(r.esDate)} to ${fmtD(r.efDate)}` : 'Not calculated'],
+              ['Late start / finish (LS / LF)', r && r.TF != null ? `${fmtD(r.lsDate)} to ${fmtD(r.lfDate)}` : 'n/a'],
+              ['Total float', r ? <FloatValue v={r.TF} /> : 'n/a'],
+              ['Free float', r ? <FloatValue v={r.FF} /> : 'n/a'],
+              ['Baseline total float', bTF == null ? 'No baseline' : <FloatValue v={bTF} />],
+              ['Float erosion', C.erosion[a.id] == null ? 'n/a' : `${C.erosion[a.id]} working days`],
+              ['Critical path', <CritTag a={a} />],
               ['Planned progress', pct(a.planned, 1)],
               ['Actual progress', `${a.actual}%`],
               ['Schedule variance', pts(a.sv)],
@@ -904,7 +951,6 @@ export function ActivityPanel({ id, onClose, onEdit }) {
                     : 'No baseline',
               ],
               ['Milestone', a.ms ? 'Yes' : 'No'],
-              ['Critical activity', a.isCritical ? 'Yes' : 'No'],
               ['Delay reason', a.reason || 'None recorded'],
               ['Corrective action', cas.length ? cas.map((x) => `${x.id} (${x.eff})`).join(', ') : 'None'],
               ['Last updated by', a.by],
@@ -1142,14 +1188,13 @@ export function Gantt({ C, rows, onOpen }) {
     nameW = 250;
   if (!rows.length)
     return <Empty icon="GanttChartSquare" title="No activities to display" text="Change the filters or add an activity." />;
-  const start = addDays(
-    rows.reduce((m, a) => (a.ps < m ? a.ps : m), rows[0].ps),
-    -7,
-  );
-  const end = addDays(
-    rows.reduce((m, a) => (a.pf > m ? a.pf : m), rows[0].pf),
-    10,
-  );
+  // Forecast bars come from the CPM engine; ps/pf are the baseline planned dates (design D16).
+  const fs = (a) => (a.cpm ? a.cpm.esDate : a.ps);
+  const ff = (a) => (a.cpm ? a.cpm.efDate : a.pf);
+  const lf = (a) => (a.cpm && a.cpm.TF > 0 ? a.cpm.lfDate : ff(a));
+  const allDates = rows.flatMap((a) => [a.ps, a.pf, fs(a), ff(a), lf(a)]).filter(validDate).sort();
+  const start = addDays(allDates[0], -7);
+  const end = addDays(allDates[allDates.length - 1], 10);
   const days = diff(start, end) + 1,
     W = days * dayW;
   const x = (s) => diff(start, s) * dayW;
@@ -1190,7 +1235,19 @@ export function Gantt({ C, rows, onOpen }) {
         />
         <span className="flex items-center gap-1">
           <span className="inline-block w-5 h-2.5 rounded bg-slate-300" />
-          Planned
+          Forecast (CPM)
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block w-5 h-2.5 rounded bg-slate-300 ring-2 ring-red-600" />
+          Critical
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block w-5 h-[3px] bg-sky-400" />
+          Total float
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block w-5 h-0.5 bg-slate-400" />
+          Baseline (planned)
         </span>
         <span className="flex items-center gap-1">
           <span className="inline-block w-5 h-2.5 rounded bg-navy" />
@@ -1275,29 +1332,36 @@ export function Gantt({ C, rows, onOpen }) {
                 <marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
                   <path d="M0,0 L6,3 L0,6 z" fill="#64748B" />
                 </marker>
+                <marker id="arrc" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 z" fill="#DC2626" />
+                </marker>
               </defs>
               {months.map((m) => (
                 <line key={m.s} x1={m.x} x2={m.x} y1={0} y2={rows.length * H} stroke="#EEF2F7" />
               ))}
-              {rows.map((a) => {
-                const p = C.actById[a.pred];
-                if (!p || idx[p.id] == null) return null;
-                const x1 = x(a.dep === 'SS' ? p.ps : p.pf) + (a.dep === 'SS' ? 0 : dayW),
-                  y1 = idx[p.id] * H + H / 2,
-                  x2 = x(a.ps),
-                  y2 = idx[a.id] * H + H / 2;
-                const mx = Math.max(x1 + 6, Math.min(x2 - 6, x1 + 6));
-                return (
-                  <path
-                    key={a.id}
-                    d={`M${x1},${y1} H${mx} V${y2} H${Math.max(x2 - 1, mx)}`}
-                    fill="none"
-                    stroke="#94A3B8"
-                    strokeWidth="1"
-                    markerEnd="url(#arr)"
-                  />
-                );
-              })}
+              {rows.flatMap((a) =>
+                (a.predecessors || []).map((l) => {
+                  const p = C.actById[l.activityId];
+                  if (!p || idx[p.id] == null) return null;
+                  const ss = l.type === 'SS';
+                  const x1 = x(ss ? fs(p) : ff(p)) + (ss || p.ms ? 0 : dayW),
+                    y1 = idx[p.id] * H + H / 2,
+                    x2 = x(fs(a)),
+                    y2 = idx[a.id] * H + H / 2;
+                  const mx = x1 + 6;
+                  const crit = a.isCritical && p.isCritical;
+                  return (
+                    <path
+                      key={`${p.id}>${a.id}`}
+                      d={`M${x1},${y1} H${mx} V${y2} H${Math.max(x2 - 1, mx)}`}
+                      fill="none"
+                      stroke={crit ? '#DC2626' : '#94A3B8'}
+                      strokeWidth={crit ? 1.5 : 1}
+                      markerEnd={crit ? 'url(#arrc)' : 'url(#arr)'}
+                    />
+                  );
+                }),
+              )}
               <line x1={x(C.rd)} x2={x(C.rd)} y1={0} y2={rows.length * H} stroke="#F58220" strokeWidth="2" />
             </svg>
             {rows.map((a) => {
@@ -1336,15 +1400,26 @@ export function Gantt({ C, rows, onOpen }) {
                       width: W,
                     }}
                   >
-                    {b && (b.ps !== a.ps || b.pf !== a.pf) && (
+                    {validDate(a.ps) && validDate(a.pf) && (
                       <div
                         className="absolute h-0.5 bg-slate-400"
                         style={{
-                          left: x(b.ps),
-                          width: Math.max(2, (diff(b.ps, b.pf) + 1) * dayW),
+                          left: x(a.ps),
+                          width: Math.max(2, (diff(a.ps, a.pf) + 1) * dayW),
                           top: 5,
                         }}
-                        title={`Baseline ${fmtD(b.ps)} to ${fmtD(b.pf)}`}
+                        title={`Baseline (planned) ${fmtD(a.ps)} to ${fmtD(a.pf)}${b && (b.ps !== a.ps || b.pf !== a.pf) ? `; original baseline ${fmtD(b.ps)} to ${fmtD(b.pf)}` : ''}`}
+                      />
+                    )}
+                    {a.cpm && a.cpm.TF > 0 && (
+                      <div
+                        className="absolute h-[3px] bg-sky-400 rounded"
+                        style={{
+                          left: x(ff(a)) + dayW,
+                          width: Math.max(2, diff(ff(a), lf(a)) * dayW),
+                          top: 14,
+                        }}
+                        title={`Total float ${a.cpm.TF} working days (late finish ${fmtD(a.cpm.lfDate)})`}
                       />
                     )}
                     {a.ms ? (
@@ -1353,26 +1428,26 @@ export function Gantt({ C, rows, onOpen }) {
                         onClick={() => onOpen(a.id)}
                         className="absolute w-3.5 h-3.5 rotate-45 border-2"
                         style={{
-                          left: x(a.ps) - 7,
+                          left: x(fs(a)) - 7,
                           top: H / 2 - 7,
                           background: a.actual >= 100 ? '#0B3A6E' : '#FFF1E6',
-                          borderColor: ST[a.st].dot,
+                          borderColor: a.isCritical ? '#DC2626' : ST[a.st].dot,
                         }}
-                        title={`${a.name}: ${fmtD(a.pf)} (${a.label})`}
+                        title={`${a.name}: forecast ${fmtD(fs(a))}${a.isCritical ? ', critical' : ''} (${a.label})`}
                         aria-label={`Milestone ${a.name}`}
                       />
                     ) : (
                       <button
                         type="button"
                         onClick={() => onOpen(a.id)}
-                        className="absolute rounded bg-slate-300 overflow-hidden"
+                        className={`absolute rounded bg-slate-300 overflow-hidden ${a.isCritical ? 'ring-2 ring-red-600' : ''}`}
                         style={{
-                          left: x(a.ps),
-                          width: Math.max(4, (diff(a.ps, a.pf) + 1) * dayW),
+                          left: x(fs(a)),
+                          width: Math.max(4, (diff(fs(a), ff(a)) + 1) * dayW),
                           top: 9,
                           height: 12,
                         }}
-                        title={`${a.name}: planned ${fmtD(a.ps)} to ${fmtD(a.pf)}; actual ${a.actual}% (${a.label})`}
+                        title={`${a.name}: forecast ${fmtD(fs(a))} to ${fmtD(ff(a))}${a.cpm && a.cpm.TF != null ? `; total float ${a.cpm.TF} working days` : ''}${a.isCritical ? '; critical' : ''}; planned ${fmtD(a.ps)} to ${fmtD(a.pf)}; actual ${a.actual}% (${a.label})`}
                         aria-label={`${a.name} bar`}
                       >
                         <span
@@ -1429,10 +1504,10 @@ export function MilestoneView({ C, onOpen }) {
               ? `; achieved ${fmtD(m.af)}`
               : `; ${diff(C.rd, m.pf) >= 0 ? `${diff(C.rd, m.pf)} days remaining` : `${-diff(C.rd, m.pf)} days overdue`}`}
           </div>
-          {m.pred && (
+          {(m.predecessors || [])[0] && (
             <div className="text-xs text-sub mt-1">
               {'Depends on '}
-              {m.pred} {C.actById[m.pred] ? C.actById[m.pred].name : ''}
+              {m.predecessors[0].activityId} {C.actById[m.predecessors[0].activityId] ? C.actById[m.predecessors[0].activityId].name : ''}
             </div>
           )}
         </button>
@@ -1811,7 +1886,7 @@ export function DelayedView({ C, rows, onOpen }) {
         .sort((a, b) => RANK[b.st] - RANK[a.st] || a.sv - b.sv)
         .map((a) => {
           const cas = C.actions.filter((x) => x.related === a.id);
-          const succ = C.acts.filter((x) => x.pred === a.id);
+          const succ = C.acts.filter((x) => (x.predecessors || []).some((p) => p.activityId === a.id));
           return (
             <div
               key={a.id}
@@ -2161,6 +2236,8 @@ export function ImportSchedule({ C }) {
           at: rd,
         });
       });
+      convertLegacyActivities(d, C.P.id, valid.map((r) => idMap[r.id || r.name]));
+      syncPlannedDates(d, C.P.id);
     });
     log('Schedule imported', 'Schedule', file, '\u2014', `${valid.length} activities`);
     toast('success', `Imported ${pl(valid.length, 'activity', 'activities')}. Review them in the activity table.`);

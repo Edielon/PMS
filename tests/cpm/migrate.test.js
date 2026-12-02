@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { seed } from '../../src/lib/core.js';
-import { migrateDB, projectCPM } from '../../src/lib/cpm/migrate.js';
+import { migrateDB, projectCPM, convertLegacyActivities } from '../../src/lib/cpm/migrate.js';
 
 const original = seed();
 const { db, report } = migrateDB(seed());
@@ -54,7 +54,36 @@ describe('migrateDB', () => {
     expect(again.db).toEqual(db);
   });
 
+  it('converts newly imported date-based activities in a migrated project', () => {
+    const d2 = migrateDB(seed()).db;
+    d2.activities.push(
+      { id: 'A-950', pid: 'P-001', name: 'Imported 1', ps: '2027-02-01', pf: '2027-02-05', pred: 'A-021', dep: 'FS', ms: false, as: '', af: '', actual: 0 },
+      { id: 'A-951', pid: 'P-001', name: 'Imported 2', ps: '2027-02-08', pf: '2027-02-10', pred: 'A-950', dep: 'FS', ms: false, as: '', af: '', actual: 0 },
+    );
+    convertLegacyActivities(d2, 'P-001', ['A-950', 'A-951']);
+    const r = projectCPM(d2, 'P-001');
+    expect(r.ok).toBe(true);
+    expect(d2.activities.find((a) => a.id === 'A-951').durationWd).toBe(3);
+    expect(r.results['A-951'].esDate).toBe('2027-02-08');
+    expect(r.results['A-951'].efDate).toBe('2027-02-10');
+  });
+
   it('reports links it could not reproduce', () => {
     expect(Array.isArray(report)).toBe(true);
+  });
+});
+
+describe('projectCPM reads the prototype progress fields', () => {
+  it('uses as/af/actual written by the Update progress form', () => {
+    const d = migrateDB(seed()).db;
+    const a = d.activities.find((x) => x.id === 'A-011');
+    a.as = '2026-10-15';
+    a.actual = 50;
+    const r = projectCPM(d, 'P-001', { dataDate: '2026-10-20' });
+    expect(r.results['A-011'].state).toBe('active');
+    expect(r.results['A-011'].remainingWd).toBe(Math.ceil(a.durationWd * 0.5));
+    a.af = '2026-11-30';
+    a.actual = 100;
+    expect(projectCPM(d, 'P-001', { dataDate: '2026-12-01' }).results['A-011'].state).toBe('done');
   });
 });
