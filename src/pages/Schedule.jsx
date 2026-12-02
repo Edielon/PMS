@@ -55,6 +55,7 @@ import { RecLink } from './Dashboard';
 import { syncPlannedDates, approveBaseline as approveBaselineDb, predText } from '../lib/cpm/sync';
 import { convertLegacyActivities } from '../lib/cpm/migrate';
 import { ScheduleSettings } from './schedule/ScheduleSettings';
+import { Validation } from './schedule/Validation';
 import { PredecessorEditor, predecessorError } from './schedule/PredecessorEditor';
 import { CheckBadge, ColumnPicker, CritTag, FinishLine, FloatValue, cpmCols, useCpmColumns } from './schedule/CpmColumns';
 
@@ -330,6 +331,11 @@ export function SchedulePage() {
       count: delayed.length,
     },
     {
+      k: 'validation',
+      label: 'CPM validation',
+      icon: 'Calculator',
+    },
+    {
       k: 'import',
       label: 'Import schedule',
       icon: 'Upload',
@@ -562,6 +568,7 @@ export function SchedulePage() {
       {tab === 'chart' && <ScheduleCharts C={C} />}
       {tab === 'lookahead' && <LookAhead C={C} onOpen={setSel} />}
       {tab === 'delayed' && <DelayedView C={C} rows={delayed} onOpen={setSel} />}
+      {tab === 'validation' && <Validation C={C} />}
       {tab === 'import' && <ImportSchedule C={C} />}
       {sel && C.actById[sel] && (
         <ActivityPanel
