@@ -19,8 +19,9 @@ export function syncPlannedDates(db, pid) {
   return true;
 }
 
-export function approveBaseline(db, pid, { date, by }) {
-  const plan = projectCPM(db, pid);
+export function approveBaseline(db, pid, { date, by, rd = null }) {
+  // Snapshot the current run (design D11): with progress at the reporting date, so approving shows no slip.
+  const plan = projectCPM(db, pid, { dataDate: rd });
   if (!plan.ok) return false;
   const p = db.projects.find((x) => x.id === pid);
   const acts = {};

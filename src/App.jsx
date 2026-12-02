@@ -178,7 +178,11 @@ export function loadDB() {
     const raw = window.localStorage.getItem(STORE_KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && (d.version === 1 || d.version === 2) && Array.isArray(d.projects)) db = migrateDB(d).db;
+      if (d && (d.version === 1 || d.version === 2) && Array.isArray(d.projects)) {
+        // Keep a copy of the saved data before upgrading it, so a failed upgrade never loses it.
+        if (d.version === 1) window.localStorage.setItem(STORE_KEY + '-backup', raw);
+        db = migrateDB(d).db;
+      }
     }
   } catch (e) {
     storageOk = false;

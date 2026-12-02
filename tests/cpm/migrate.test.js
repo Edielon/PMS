@@ -16,7 +16,7 @@ describe('migrateDB', () => {
   it('gives Norbert a Mon–Fri calendar and the interim-logic flag', () => {
     expect(norbert.calendar.workDays).toEqual([1, 2, 3, 4, 5]);
     expect(norbert.calendar.holidays).toEqual([]);
-    expect(norbert).toMatchObject({ nearCriticalThresholdWd: 5, largeLagWd: 10, targetFinish: '2027-01-29', interimLogic: true, levels: [], generationInstances: [] });
+    expect(norbert).toMatchObject({ nearCriticalThresholdWd: 5, largeLagWd: 10, targetFinish: null, interimLogic: true, levels: [], generationInstances: [] });
   });
 
   it('converts activities to durations and predecessor lists', () => {

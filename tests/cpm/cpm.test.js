@@ -67,8 +67,9 @@ describe('computeCPM — link types and lags', () => {
   it('a 0-day milestone sits at its predecessor finish', () => {
     const r = run([act('A', 3), act('M', 0, [fs('A')])]);
     expect(r.results.M).toMatchObject({ ES: 3, EF: 3 });
-    expect(r.results.M.esDate).toBe(dateAt(cal, START, 3));
-    expect(r.results.M.efDate).toBe(dateAt(cal, START, 3));
+    // finish-milestone dating (review I6): on A's finish day, as MS Project shows it
+    expect(r.results.M.esDate).toBe(dateAt(cal, START, 2));
+    expect(r.results.M.efDate).toBe(dateAt(cal, START, 2));
   });
 });
 

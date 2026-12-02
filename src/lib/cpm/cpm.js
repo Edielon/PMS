@@ -53,11 +53,15 @@ export function computeCPM({
   for (const id of order) {
     const a = byId[id];
     const dur = a.durationWd;
-    let logic = 0;
+    // Start-no-earlier-than (used for activities with no predecessor that start after the project start).
+    let logic = a.startNoEarlierThan ? Math.max(0, idx(a.startNoEarlierThan)) : 0;
+    let fsDriven = false;
     for (const p of a.predecessors || []) {
       const q = R[p.activityId];
       if (!q) continue;
-      logic = Math.max(logic, (p.type === 'SS' ? q.ES : q.EF) + (p.lagWd || 0));
+      const cand = (p.type === 'SS' ? q.ES : q.EF) + (p.lagWd || 0);
+      if (cand > logic || (cand === logic && p.type !== 'SS')) fsDriven = p.type !== 'SS' && cand > 0;
+      logic = Math.max(logic, cand);
     }
     if (dataDate && a.actualStart && a.actualFinish) {
       const ES = idx(a.actualStart);
@@ -68,7 +72,7 @@ export function computeCPM({
       R[id] = { ES: idx(a.actualStart), EF: remStart + rem, dur, rem, state: 'active' };
     } else {
       const ES = Math.max(logic, dd);
-      R[id] = { ES, EF: ES + dur, dur, rem: dur, state: 'todo' };
+      R[id] = { ES, EF: ES + dur, dur, rem: dur, state: 'todo', fsDriven: fsDriven && ES === logic };
     }
   }
   const finish = order.reduce((m, id) => Math.max(m, R[id].EF), 0);
@@ -84,7 +88,7 @@ export function computeCPM({
       const t = R[s.id];
       if (s.type === 'SS') {
         if (r.state === 'todo') LF = Math.min(LF, t.LS - s.lagWd + r.dur);
-      } else LF = Math.min(LF, t.LS - s.lagWd);
+      } else if (t.state !== 'done') LF = Math.min(LF, t.LS - s.lagWd); // a finished successor no longer constrains (out-of-sequence progress)
     }
     if (r.state === 'done') {
       r.LF = r.EF;
@@ -110,6 +114,9 @@ export function computeCPM({
       }
     }
     const span = r.EF - r.ES;
+    // Finish milestone (0 days, driven by an FS link): dated on its predecessor's finish day, as MS Project does.
+    const ms = r.dur === 0 && r.fsDriven;
+    const at = (i) => dateAt(calendar, projectStart, ms ? Math.max(0, i - 1) : i);
     results[id] = {
       ES: r.ES,
       EF: r.EF,
@@ -119,10 +126,10 @@ export function computeCPM({
       FF,
       isCritical: TF != null && TF <= 0,
       isNearCritical: TF != null && TF > 0 && TF <= nearCriticalWd,
-      esDate: dateAt(calendar, projectStart, r.ES),
-      efDate: finishDate(calendar, projectStart, r.EF, span),
-      lsDate: dateAt(calendar, projectStart, r.LS),
-      lfDate: finishDate(calendar, projectStart, r.LF, r.LF - r.LS),
+      esDate: ms ? at(r.ES) : dateAt(calendar, projectStart, r.ES),
+      efDate: ms ? at(r.EF) : finishDate(calendar, projectStart, r.EF, span),
+      lsDate: ms ? at(r.LS) : dateAt(calendar, projectStart, r.LS),
+      lfDate: ms ? at(r.LF) : finishDate(calendar, projectStart, r.LF, r.LF - r.LS),
       remainingWd: done ? 0 : r.rem,
       state: r.state,
     };

@@ -220,8 +220,8 @@ export function SchedulePage() {
           desc: v.desc || '',
           parent: v.parent || '',
           assignee: v.assignee,
-          ps: rd,
-          pf: rd,
+          ps: P.start || rd,
+          pf: P.start || rd,
           as: '',
           af: '',
           actual: 0,
@@ -282,7 +282,7 @@ export function SchedulePage() {
     });
     if (!ok) return;
     update((d) => {
-      approveBaselineDb(d, P.id, { date: rd, by: user.name });
+      approveBaselineDb(d, P.id, { date: rd, by: user.name, rd });
     });
     log('Schedule baseline approved', 'Schedule', 'Baseline', P.baseline ? fmtD(P.baseline.date) : '\u2014', fmtD(rd));
     toast('success', 'Schedule baseline approved.');
@@ -866,7 +866,7 @@ export function ActivityPanel({ id, onClose, onEdit }) {
     if (
       !(await confirm({
         title: `Delete ${a.id}?`,
-        message: `Delete "${a.name}" from the schedule? Linked procurement and cost items will be unlinked. This cannot be undone.`,
+        message: `Delete "${a.name}" from the schedule? Linked procurement and cost items will be unlinked.${succ.length ? ` These activities lose their link to ${a.id} and will be rescheduled: ${succ.map((s) => s.id).join(', ')}.` : ''} This cannot be undone.`,
         ok: 'Delete activity',
         danger: true,
       }))
@@ -884,6 +884,7 @@ export function ActivityPanel({ id, onClose, onEdit }) {
         if (x.pred === a.id) x.pred = '';
         if (x.predecessors) x.predecessors = x.predecessors.filter((p) => p.activityId !== a.id);
       });
+      syncPlannedDates(d, C.P.id);
     });
     log('Activity deleted', 'Schedule', a.id, a.name, '\u2014');
     toast('success', `${a.id} deleted.`);

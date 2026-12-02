@@ -94,7 +94,7 @@ export function generateActivities(library, instances) {
       };
       if (a.mode === 'rate') {
         const raw = inst.quantities[a.quantityKey];
-        const crews = inst.crews[a.code] != null ? Number(inst.crews[a.code]) : a.defaultCrews;
+        const crews = blank(inst.crews[a.code]) ? a.defaultCrews : Number(inst.crews[a.code]);
         const qty = blank(raw) ? 0 : Number(raw);
         const durationWd = qty > 0 ? Math.max(1, Math.ceil(qty / (a.ratePerCrewDay * crews))) : 0;
         if (!(qty > 0)) notApplicable.push(id);

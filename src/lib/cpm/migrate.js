@@ -63,19 +63,23 @@ export function convertLegacyActivities(db, pid, ids, report = []) {
   const idx = (iso) => indexOf(cal, start, iso);
   const byId = Object.fromEntries(acts.map((a) => [a.id, a]));
   const durOf = (a) => (a.ms ? 0 : Math.max(0, countWorkDays(cal, a.ps, a.pf)));
+  // A finish milestone (0 days after an FS link) sits on its predecessor's finish day, so its ES index is one more than its date's index.
+  const shift = (a) => (a.ms && a.pred && a.dep !== 'SS' ? 1 : 0);
   for (const id of ids) {
     const a = byId[id];
     if (!a) continue;
     a.durationWd = durOf(a);
+    if (!String(a.pred || '').trim() && a.ps && idx(a.ps) > 0) a.startNoEarlierThan = a.ps;
     a.predecessors = String(a.pred || '')
       .split(/[,;\s]+/)
       .filter(Boolean)
       .map((qid) => {
         const q = byId[qid];
         if (!q) return { activityId: qid, type: a.dep === 'SS' ? 'SS' : 'FS', lagWd: 0 };
-        const qEF = idx(q.ps) + durOf(q);
-        const fsLag = idx(a.ps) - qEF;
-        const ssLag = idx(a.ps) - idx(q.ps);
+        const qES = idx(q.ps) + shift(q);
+        const qEF = qES + durOf(q);
+        const fsLag = idx(a.ps) + shift(a) - qEF;
+        const ssLag = idx(a.ps) - qES;
         if (a.dep !== 'SS' && fsLag >= 0) return { activityId: qid, type: 'FS', lagWd: fsLag };
         if (ssLag >= 0) return { activityId: qid, type: 'SS', lagWd: ssLag };
         report.push({ pid, actId: a.id, note: `${a.id} starts before ${qid} starts; linked SS + 0, so its planned start is not reproduced.` });
@@ -99,7 +103,7 @@ export function migrateDB(db) {
     Object.assign(p, {
       nearCriticalThresholdWd: p.nearCriticalThresholdWd ?? 5,
       largeLagWd: p.largeLagWd ?? 10,
-      targetFinish: p.targetFinish ?? p.finish ?? null,
+      targetFinish: p.targetFinish ?? null,
       levels: p.levels || [],
       generationInstances: p.generationInstances || [],
       interimLogic: true,
