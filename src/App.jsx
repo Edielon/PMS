@@ -714,6 +714,20 @@ export function App() {
     },
     [toast],
   );
+  const importData = useCallback(
+    (incoming) => {
+      incoming.session = {
+        ...incoming.session,
+        loggedIn: true,
+        role: db.session.role,
+        pid: (incoming.projects[0] || {}).id,
+        rd: db.session.rd,
+      };
+      setDb(incoming);
+      nav('dashboard');
+    },
+    [db.session.role, db.session.rd, nav],
+  );
   const resetDemo = useCallback(() => {
     const fresh = migrateDB(seed()).db;
     fresh.session = {
@@ -787,6 +801,7 @@ export function App() {
     openCA,
     saveFile,
     resetDemo,
+    importData,
     storageOk,
   };
   if (loading)
