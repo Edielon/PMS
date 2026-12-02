@@ -57,6 +57,7 @@ import { syncPlannedDates, approveBaseline as approveBaselineDb, predText } from
 import { convertLegacyActivities } from '../lib/cpm/migrate';
 import { ScheduleSettings } from './schedule/ScheduleSettings';
 import { Validation } from './schedule/Validation';
+import { FragnetLibrary } from './schedule/FragnetLibrary';
 import { PredecessorEditor, predecessorError } from './schedule/PredecessorEditor';
 import { CheckBadge, ColumnPicker, CritTag, FinishLine, FloatValue, cpmCols, useCpmColumns } from './schedule/CpmColumns';
 
@@ -337,6 +338,11 @@ export function SchedulePage() {
       icon: 'Calculator',
     },
     {
+      k: 'library',
+      label: 'Fragnet library',
+      icon: 'Library',
+    },
+    {
       k: 'import',
       label: 'Import schedule',
       icon: 'Upload',
@@ -584,6 +590,7 @@ export function SchedulePage() {
       {tab === 'lookahead' && <LookAhead C={C} onOpen={setSel} />}
       {tab === 'delayed' && <DelayedView C={C} rows={delayed} onOpen={setSel} />}
       {tab === 'validation' && <Validation C={C} />}
+      {tab === 'library' && <FragnetLibrary />}
       {tab === 'import' && <ImportSchedule C={C} />}
       {sel && C.actById[sel] && (
         <ActivityPanel
