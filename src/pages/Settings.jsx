@@ -1,10 +1,42 @@
 /* PMS — Project Monitoring System. Settings and demonstration-data reset. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { parseImport } from '../lib/importData';
 import { DEMO_LABEL, num } from '../lib/core';
 import { Btn, Card, DL, Input, PageHead, StatusBadge, useApp } from '../components/ui';
 
 export function SettingsPage() {
-  const { db, update, guard, toast, confirm, resetDemo, log, role, saveFile, can, storageOk } = useApp();
+  const { db, update, guard, toast, confirm, resetDemo, importData, log, role, saveFile, can, storageOk } = useApp();
+  const fileRef = useRef(null);
+  const pickImport = () => {
+    if (role !== 'admin') {
+      toast('error', 'Only the Administrator can import data. Switch to the Administrator role.');
+      return;
+    }
+    if (fileRef.current) fileRef.current.click();
+  };
+  const onImportFile = (f) => {
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onerror = () => toast('error', 'The file could not be read. Try choosing it again.');
+    reader.onload = async () => {
+      const r = parseImport(String(reader.result));
+      if (!r.ok) {
+        toast('error', `${f.name} was not imported. ${r.errors.slice(0, 3).join(' ')}${r.errors.length > 3 ? ` (and ${r.errors.length - 3} more)` : ''}`);
+        return;
+      }
+      const ok = await confirm({
+        title: 'Import data from this file?',
+        message: `${f.name} has ${r.summary.projects} projects and ${r.summary.activities} activities. All data in this browser will be replaced by the file's data. Export your current data first if you want to keep it.`,
+        ok: 'Replace and import',
+        danger: true,
+      });
+      if (!ok) return;
+      importData(r.db);
+      log('Data imported', 'Settings', f.name, '—', `${r.summary.projects} projects, ${r.summary.activities} activities`);
+      toast('success', `Imported ${r.summary.projects} projects and ${r.summary.activities} activities from ${f.name}.`);
+    };
+    reader.readAsText(f);
+  };
   const [v, setV] = useState(db.settings);
   const save = () => {
     if (!guard('Settings', 'e')) return;
@@ -126,13 +158,28 @@ export function SettingsPage() {
               <p className="text-sub mt-1">
                 {'Reset restores the original '}
                 {DEMO_LABEL.toLowerCase()}
-                {' and removes all changes, evaluations and testing records you added.'}
+                {' and removes all changes, evaluations and testing records you added. Import replaces all data in this browser with a file made by Export data (JSON), for example test projects shared by another tester.'}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Btn icon="Download" onClick={() => saveFile('PMS_demo_data_backup.json', JSON.stringify(db, null, 2))}>
                 Export data (JSON)
               </Btn>
+              <Btn icon="Upload" onClick={pickImport}>
+                Import data (JSON)
+              </Btn>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                aria-label="Choose a PMS data file to import"
+                tabIndex={-1}
+                onChange={(e) => {
+                  onImportFile(e.target.files[0]);
+                  e.target.value = '';
+                }}
+              />
               <Btn
                 icon="Bell"
                 onClick={() => {
