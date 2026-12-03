@@ -1,19 +1,39 @@
-/* PMS — Critical Path Method engine (main brief §3).
+/* PMS — Critical Path Method engine (main brief §3; MS Project templates design §7.4).
  *
  * CONVENTION: integer working-day index, day 0 = project start (see calendar.js).
  * ES/EF are the start/end of the index: ES = 0 and duration 3 means EF = 3, and
  * the activity occupies working days 1–3. Dates are produced only at the end.
  *
- * Links: FS candidate ES = EF(pred) + lag; SS candidate ES = ES(pred) + lag.
- * Backward pass: FS candidate LF = LS(succ) − lag; SS candidate LS = LS(succ) − lag
- * (so LF = that LS + duration). Every LF is also capped at the anchor finish, so an
- * activity whose successors are all SS can never finish after the project.
+ * Links (lag L may be negative = lead). Forward candidate ES(j):
+ *   FS EF(i)+L · SS ES(i)+L · FF EF(i)+L−dur(j) · SF ES(i)+L−dur(j)
+ * Backward candidate LF(i):
+ *   FS LS(j)−L · SS LS(j)−L+dur(i) · FF LF(j)−L · SF LF(j)−L+dur(i)
+ * Every LF is also capped at the anchor finish, so an activity whose successors are
+ * all start-based can never finish after the project.
+ *
+ * Constraints (activity.constraint = { type, date }; d = day index of the date):
+ *   SNET ES≥d · FNET ES≥d+1−dur · SNLT LF≤d+dur · FNLT LF≤d+1 · MSO both · MFO both.
+ *   ALAP is reported, not applied. Start constraints stop once an activity has started;
+ *   finish constraints apply until it finishes (design D15).
  *
  * Pure function: no React, no storage.
  */
 import { topoSort, successorsOf } from './network.js';
 import { dateAt, finishDate, indexOf } from './calendar.js';
 import { runChecks } from './checks.js';
+
+export const CONSTRAINT_TYPES = {
+  SNET: 'Start no earlier than',
+  FNET: 'Finish no earlier than',
+  SNLT: 'Start no later than',
+  FNLT: 'Finish no later than',
+  MSO: 'Must start on',
+  MFO: 'Must finish on',
+  ALAP: 'As late as possible (not applied)',
+};
+
+/** The activity's constraint; the older startNoEarlierThan field counts as SNET. */
+export const constraintOf = (a) => a.constraint || (a.startNoEarlierThan ? { type: 'SNET', date: a.startNoEarlierThan } : null);
 
 export function computeCPM({
   activities,
@@ -45,6 +65,7 @@ export function computeCPM({
   // Data date = first day of remaining work (design D12). Before the project start it has no effect.
   const dd = dataDate ? Math.max(0, idx(dataDate)) : 0;
   const R = {};
+  const C = {}; // id -> { type, d } for applied constraints
 
   // Forward pass. Completed activities keep their actual dates. In-progress activities
   // keep their actual start; their remaining work starts at the data date or later
@@ -53,21 +74,31 @@ export function computeCPM({
   for (const id of order) {
     const a = byId[id];
     const dur = a.durationWd;
-    // Start-no-earlier-than (used for activities with no predecessor that start after the project start).
-    let logic = a.startNoEarlierThan ? Math.max(0, idx(a.startNoEarlierThan)) : 0;
+    const started = !!(dataDate && a.actualStart);
+    const done = started && !!a.actualFinish;
+    // FF/SF candidates use the remaining duration of a started activity (design D15).
+    const rem = started && !done ? Math.ceil(dur * (1 - (a.percentComplete || 0) / 100)) : dur;
+    const c = constraintOf(a);
+    if (c && c.type !== 'ALAP') C[id] = { type: c.type, d: Math.max(0, idx(c.date)), date: c.date };
+    const k = C[id];
+    let logic = 0;
+    if (k && !started && (k.type === 'SNET' || k.type === 'MSO')) logic = Math.max(logic, k.d);
+    if (k && !done && (k.type === 'FNET' || k.type === 'MFO')) logic = Math.max(logic, k.d + 1 - rem);
     let fsDriven = false;
     for (const p of a.predecessors || []) {
       const q = R[p.activityId];
       if (!q) continue;
-      const cand = (p.type === 'SS' ? q.ES : q.EF) + (p.lagWd || 0);
-      if (cand > logic || (cand === logic && p.type !== 'SS')) fsDriven = p.type !== 'SS' && cand > 0;
+      const lag = p.lagWd || 0;
+      const cand =
+        p.type === 'SS' ? q.ES + lag : p.type === 'FF' ? q.EF + lag - rem : p.type === 'SF' ? q.ES + lag - rem : q.EF + lag;
+      const finishType = p.type !== 'SS' && p.type !== 'SF';
+      if (cand > logic || (cand === logic && finishType)) fsDriven = finishType && cand > 0;
       logic = Math.max(logic, cand);
     }
-    if (dataDate && a.actualStart && a.actualFinish) {
+    if (done) {
       const ES = idx(a.actualStart);
       R[id] = { ES, EF: Math.max(ES, idx(a.actualFinish) + 1), dur, state: 'done' };
-    } else if (dataDate && a.actualStart) {
-      const rem = Math.ceil(dur * (1 - (a.percentComplete || 0) / 100));
+    } else if (started) {
       const remStart = Math.max(dd, logic);
       R[id] = { ES: idx(a.actualStart), EF: remStart + rem, dur, rem, state: 'active' };
     } else {
@@ -80,15 +111,24 @@ export function computeCPM({
   const anchorFinish = targetFinish ? idx(targetFinish) + 1 : finish;
 
   // Backward pass. Every LF is capped at the anchor finish. Started activities ignore
-  // SS successors (their start has already happened).
+  // start-based successor links (SS, SF): their start has already happened. A finished
+  // successor no longer constrains (out-of-sequence progress).
   for (const id of [...order].reverse()) {
     const r = R[id];
     let LF = anchorFinish;
+    const k = C[id];
+    if (k && r.state === 'todo' && (k.type === 'SNLT' || k.type === 'MSO')) LF = Math.min(LF, k.d + r.dur);
+    if (k && r.state !== 'done' && (k.type === 'FNLT' || k.type === 'MFO')) LF = Math.min(LF, k.d + 1);
     for (const s of succ[id]) {
       const t = R[s.id];
+      const lag = s.lagWd;
       if (s.type === 'SS') {
-        if (r.state === 'todo') LF = Math.min(LF, t.LS - s.lagWd + r.dur);
-      } else if (t.state !== 'done') LF = Math.min(LF, t.LS - s.lagWd); // a finished successor no longer constrains (out-of-sequence progress)
+        if (r.state === 'todo') LF = Math.min(LF, t.LS - lag + r.dur);
+      } else if (s.type === 'SF') {
+        if (r.state === 'todo' && t.state !== 'done') LF = Math.min(LF, t.LF - lag + r.dur);
+      } else if (s.type === 'FF') {
+        if (t.state !== 'done') LF = Math.min(LF, t.LF - lag);
+      } else if (t.state !== 'done') LF = Math.min(LF, t.LS - lag);
     }
     if (r.state === 'done') {
       r.LF = r.EF;
@@ -100,6 +140,7 @@ export function computeCPM({
   }
 
   // Floats, flags, dates. TF = LF − EF (equal to LS − ES before progress).
+  // FF = the smallest slack over each successor link's own rule.
   const results = {};
   for (const id of order) {
     const r = R[id];
@@ -110,11 +151,12 @@ export function computeCPM({
       FF = succ[id].length ? Infinity : anchorFinish - r.EF;
       for (const s of succ[id]) {
         const t = R[s.id];
-        FF = Math.min(FF, s.type === 'SS' ? t.ES - s.lagWd - r.ES : t.ES - s.lagWd - r.EF);
+        const slack = s.type === 'SS' ? t.ES - r.ES : s.type === 'FF' ? t.EF - r.EF : s.type === 'SF' ? t.EF - r.ES : t.ES - r.EF;
+        FF = Math.min(FF, slack - s.lagWd);
       }
     }
     const span = r.EF - r.ES;
-    // Finish milestone (0 days, driven by an FS link): dated on its predecessor's finish day, as MS Project does.
+    // Finish milestone (0 days, driven by a finish link): dated on its predecessor's finish day, as MS Project does.
     const ms = r.dur === 0 && r.fsDriven;
     const at = (i) => dateAt(calendar, projectStart, ms ? Math.max(0, i - 1) : i);
     results[id] = {
@@ -137,6 +179,22 @@ export function computeCPM({
 
   const post = runChecks(acts, { ...checks, cpm: results });
   warnings.push(...post.warnings);
+  // Constraints the logic cannot meet (MS Project reports these as conflicts too).
+  for (const id of order) {
+    const k = C[id];
+    const r = R[id];
+    if (!k || r.state === 'done') continue;
+    const late =
+      (r.state === 'todo' && (k.type === 'SNLT' || k.type === 'MSO') && r.ES > k.d) ||
+      ((k.type === 'FNLT' || k.type === 'MFO') && r.EF > k.d + 1);
+    if (late)
+      warnings.push({
+        code: 'constraint-conflict',
+        severity: 'warning',
+        ids: [id],
+        message: `${byId[id].name || id}: the links push it past its "${CONSTRAINT_TYPES[k.type]}" date (${k.date}). Check the links or the date.`,
+      });
+  }
 
   return {
     ok: true,

@@ -19,14 +19,14 @@ describe('errors (block CPM)', () => {
     expect(e.ids).toEqual(['C']);
     expect(e.message).toMatch(/Act C links to an activity that no longer exists/);
   });
-  it('unsupported-link for FF and SF', () => {
-    const r = runChecks(chain(act('C', 1, [{ activityId: 'B', type: 'FF', lagWd: 0 }])));
+  it('unsupported-link for unknown link codes (FF and SF are supported since the templates design)', () => {
+    const r = runChecks(chain(act('C', 1, [{ activityId: 'B', type: 'XX', lagWd: 0 }])));
     expect(find(r, 'unsupported-link')).toMatchObject({ severity: 'error', ids: ['C'] });
-    expect(find(r, 'unsupported-link').message).toMatch(/FF\/SF links are not supported/);
+    expect(find(r, 'unsupported-link').message).toMatch(/Use FS, SS, FF or SF/);
   });
   it('negative-value for duration and lag', () => {
     expect(find(runChecks(chain(act('C', -1, [fs('B')]))), 'negative-value')).toMatchObject({ severity: 'error', ids: ['C'] });
-    expect(find(runChecks(chain(act('C', 1, [fs('B', -2)]))), 'negative-value')).toMatchObject({ severity: 'error', ids: ['C'] });
+    expect(find(runChecks(chain(act('C', 1, [fs('B', 1.5)]))), 'negative-value')).toMatchObject({ severity: 'error', ids: ['C'] });
   });
   it('an error makes computeCPM fail; a warning does not', () => {
     const bad = computeCPM({ activities: chain(act('C', 1, [fs('GONE')])), calendar: cal, projectStart: START });

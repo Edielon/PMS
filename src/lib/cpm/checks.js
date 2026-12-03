@@ -9,6 +9,10 @@
 
 const nm = (a) => (a && (a.name || a.id)) || '?';
 const isInt = (n) => Number.isInteger(n);
+const LINK_TYPES = ['FS', 'SS', 'FF', 'SF'];
+const CONSTRAINTS = ['SNET', 'FNET', 'SNLT', 'FNLT', 'MSO', 'MFO', 'ALAP'];
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const validIso = (s) => typeof s === 'string' && ISO.test(s) && !Number.isNaN(Date.parse(s));
 
 export function runChecks(acts, { cpm = null, largeLagWd = 10, materials = [] } = {}) {
   const errors = [];
@@ -41,14 +45,25 @@ export function runChecks(acts, { cpm = null, largeLagWd = 10, materials = [] } 
         continue;
       }
       hasSucc.add(pred.id);
-      if (p.type !== 'FS' && p.type !== 'SS')
-        err('unsupported-link', [a.id], `${nm(pred)} → ${nm(a)}: FF/SF links are not supported. Convert to FS or SS.`);
+      if (!LINK_TYPES.includes(p.type))
+        err('unsupported-link', [a.id], `${nm(pred)} → ${nm(a)}: link type "${p.type}" is not known. Use FS, SS, FF or SF.`);
       const lag = p.lagWd == null ? 0 : p.lagWd;
-      if (!isInt(lag) || lag < 0) err('negative-value', [a.id], `${nm(pred)} → ${nm(a)}: Duration/lag cannot be negative. Enter a whole number of working days, 0 or more.`);
-      else if (lag > largeLagWd)
-        warn('large-lag', [pred.id, a.id], `Long lag on ${nm(pred)} → ${nm(a)} (${lag} working days). Check whether this should be a separate activity.`);
+      if (!isInt(lag)) err('negative-value', [a.id], `${nm(pred)} → ${nm(a)}: enter the lag as a whole number of working days (negative for a lead).`);
+      else {
+        if (Math.abs(lag) > largeLagWd)
+          warn('large-lag', [pred.id, a.id], `Long ${lag < 0 ? 'lead' : 'lag'} on ${nm(pred)} → ${nm(a)} (${Math.abs(lag)} working days). Check whether this should be a separate activity.`);
+        if (lag < 0 && isInt(pred.durationWd) && -lag > pred.durationWd)
+          warn('large-lead', [pred.id, a.id], `The lead on ${nm(pred)} → ${nm(a)} (${-lag} working days) is longer than ${nm(pred)} itself (${pred.durationWd}). Check the link.`);
+      }
       if (p.type === 'FS' && a.actualStart && (!pred.actualFinish || pred.actualFinish >= a.actualStart))
         warn('out-of-sequence', [pred.id, a.id], `${nm(a)} started before ${nm(pred)} finished, although ${nm(pred)} → ${nm(a)} is finish-to-start.`);
+    }
+    const c = a.constraint;
+    if (c) {
+      if (!CONSTRAINTS.includes(c.type))
+        err('bad-constraint', [a.id], `${nm(a)}: constraint "${c.type}" is not known. Choose one from the list or remove it.`);
+      else if (c.type === 'ALAP') warn('alap-not-applied', [a.id], `${nm(a)}: "As late as possible" is not applied; PMS schedules it as soon as possible.`);
+      else if (!validIso(c.date)) err('bad-constraint', [a.id], `${nm(a)}: the constraint date "${c.date}" is not a valid date. Enter it as YYYY-MM-DD.`);
     }
     if (a.quantity > 0 && a.rateUsed > 0 && a.crewsUsed > 0) {
       const lo = Math.ceil(a.quantity / (1.5 * a.rateUsed * a.crewsUsed));
