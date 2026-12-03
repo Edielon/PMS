@@ -65,7 +65,11 @@ export function generate({ library, levels = [], selection, crossLinkOff = [] })
       linkCounts: { internal, chain, cross, wildcard },
       skipped: cx.skipped,
       notApplicable,
-      draft: instances.some((i) => !library.fragnets.find((f) => f.id === i.fragnetId).reviewed),
+      // Draft = an unreviewed draft fragnet is used. MS Project pieces carry Hanny's own durations (D16).
+      draft: instances.some((i) => {
+        const f = library.fragnets.find((x) => x.id === i.fragnetId);
+        return !f.reviewed && !(f.source && f.source.kind === 'msproject');
+      }),
     },
   };
 }
@@ -92,6 +96,10 @@ export function generateActivities(library, instances) {
         userEdited: false,
         predecessors: (a.predecessors || []).map((p) => ({ activityId: actId(f.id, p.activity, inst.instanceKey), type: p.type, lagWd: p.lagWd })),
       };
+      // MS Project pieces: the constraint stays a working-day offset here; createGeneratedProject dates it (D11).
+      if (a.constraint) base.constraintOffset = { ...a.constraint };
+      if (a.customFields && Object.keys(a.customFields).length) base.customFields = { ...a.customFields };
+      if (a.group) base.group = a.group;
       if (a.mode === 'rate') {
         const raw = inst.quantities[a.quantityKey];
         const crews = blank(inst.crews[a.code]) ? a.defaultCrews : Number(inst.crews[a.code]);

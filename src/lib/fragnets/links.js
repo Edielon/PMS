@@ -21,7 +21,10 @@ export function chainLinks(library, instances, levels) {
   const out = [];
   for (const f of library.fragnets) {
     if (!f.levelChain) continue;
-    const byLevel = Object.fromEntries(instances.filter((i) => i.fragnetId === f.id && f.repeatPer === 'level').map((i) => [i.levelId, i]));
+    // Level instances only (an instance made from a level has the level as its key); labelled areas never chain.
+    const byLevel = Object.fromEntries(
+      instances.filter((i) => i.fragnetId === f.id && i.levelId != null && i.instanceKey === i.levelId).map((i) => [i.levelId, i]),
+    );
     for (let n = 0; n + 1 < levels.length; n++) {
       const a = byLevel[levels[n]];
       const b = byLevel[levels[n + 1]];

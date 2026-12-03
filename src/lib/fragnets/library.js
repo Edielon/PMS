@@ -8,6 +8,7 @@ import seedJson from '../../data/pms_fragnets_v0.1.json';
 export const LIBRARY_KEY = 'pms-fragnet-library-v1';
 const isInt = (n) => Number.isInteger(n);
 const isWild = (ref) => typeof ref === 'string' && ref.startsWith('*');
+const LINK_TYPES = ['FS', 'SS', 'FF', 'SF'];
 
 export function validateLibrary(json) {
   const errors = [];
@@ -28,8 +29,8 @@ export function validateLibrary(json) {
       const where = `Fragnet ${f.id}, activity ${a.code}`;
       for (const p of a.predecessors || []) {
         if (!codes.has(p.activity)) errors.push(`${where}: predecessor ${p.activity} is not an activity of this fragnet.`);
-        if (p.type !== 'FS' && p.type !== 'SS') errors.push(`${where}: link type ${p.type} is not supported. Use FS or SS.`);
-        if (!isInt(p.lagWd) || p.lagWd < 0) errors.push(`${where}: lag ${p.lagWd} must be a whole number of working days, 0 or more.`);
+        if (!LINK_TYPES.includes(p.type)) errors.push(`${where}: link type ${p.type} is not known. Use FS, SS, FF or SF.`);
+        if (!isInt(p.lagWd)) errors.push(`${where}: lag ${p.lagWd} must be a whole number of working days (negative for a lead).`);
       }
       if (a.mode === 'rate') {
         if (!(a.ratePerCrewDay > 0)) errors.push(`${where}: ratePerCrewDay must be greater than 0.`);
@@ -51,8 +52,8 @@ export function validateLibrary(json) {
       const [fid, code] = String(ref).split(':');
       if (!codesBy[fid] || !codesBy[fid].has(code)) errors.push(`Cross-link ${l.from} → ${l.to}: ${ref} does not exist in the library.`);
     }
-    if (l.type !== 'FS' && l.type !== 'SS') errors.push(`Cross-link ${l.from} → ${l.to}: link type ${l.type} is not supported. Use FS or SS.`);
-    if (!isInt(l.lagWd) || l.lagWd < 0) errors.push(`Cross-link ${l.from} → ${l.to}: lag must be a whole number of working days, 0 or more.`);
+    if (!LINK_TYPES.includes(l.type)) errors.push(`Cross-link ${l.from} → ${l.to}: link type ${l.type} is not known. Use FS, SS, FF or SF.`);
+    if (!isInt(l.lagWd)) errors.push(`Cross-link ${l.from} → ${l.to}: lag must be a whole number of working days (negative for a lead).`);
   }
   return { ok: errors.length === 0, errors };
 }
@@ -96,7 +97,7 @@ export function editRate(lib, fragnetId, code, patch, by, at = null) {
         : {
             ...f,
             libraryVersion: version,
-            activities: f.activities.map((a) => (a.code === code ? { ...a, ...allowed } : a)),
+            activities: f.activities.map((a) => (a.code === code ? { ...a, ...allowed, userEdited: true } : a)),
           },
     ),
   };

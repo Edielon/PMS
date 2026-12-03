@@ -3,6 +3,7 @@ import { generate } from './generator.js';
 import { validateSelection } from './regenerate.js';
 import { syncPlannedDates } from '../cpm/sync.js';
 import { projectCPM } from '../cpm/migrate.js';
+import { makeCalendar, dateAt } from '../cpm/calendar.js';
 
 const nextProjectId = (projects) => {
   const n = projects.map((p) => Number(String(p.id).replace(/\D/g, '')) || 0).reduce((m, x) => Math.max(m, x), 0) + 1;
@@ -52,7 +53,11 @@ export function createGeneratedProject(db, { library, info, levels, selection, c
     libraryVersion: library.current,
     generationReport: g.report,
   });
-  g.activities.forEach((a) => {
+  const cal = makeCalendar({ workDays: info.workDays || [1, 2, 3, 4, 5, 6], holidays: info.holidays || [] });
+  g.activities.forEach(({ constraintOffset, ...a }) => {
+    // D11: template constraint dates were stored as working-day offsets; date them from this project's start.
+    if (constraintOffset)
+      a.constraint = { type: constraintOffset.type, date: constraintOffset.type === 'ALAP' ? null : dateAt(cal, info.start, constraintOffset.offsetWd) };
     const gi = groups.indexOf(a.wbsGroup) + 1;
     db.activities.push({
       ...a,

@@ -25,8 +25,8 @@ describe('validateLibrary (§G2.5, §G8.1)', () => {
   const broken = [
     ['a duplicate code', (j) => act(j, 'F11-CJK', 'J2').code = 'J1', /F11-CJK.*J1.*duplicate|duplicate.*J1/i],
     ['an unknown predecessor', (j) => act(j, 'F11-CJK', 'J4').predecessors.push({ activity: 'J99', type: 'FS', lagWd: 0 }), /J99/],
-    ['an FF link', (j) => act(j, 'F11-CJK', 'J4').predecessors[0].type = 'FF', /F11-CJK.*J4.*FF/],
-    ['a negative lag', (j) => act(j, 'F11-CJK', 'J7').predecessors[0].lagWd = -1, /F11-CJK.*J7.*lag/i],
+    ['an unknown link type', (j) => act(j, 'F11-CJK', 'J4').predecessors[0].type = 'XX', /F11-CJK.*J4.*XX/],
+    ['a lag that is not a whole number', (j) => act(j, 'F11-CJK', 'J7').predecessors[0].lagWd = 1.5, /F11-CJK.*J7.*lag/i],
     ['a missing sample quantity', (j) => delete frag(j, 'F11-CJK').sampleQuantities.jacket_rebar_kg, /jacket_rebar_kg/],
     ['a cycle', (j) => act(j, 'F11-CJK', 'J1').predecessors.push({ activity: 'J2', type: 'FS', lagWd: 0 }), /F11-CJK.*loop|cycle/i],
   ];
