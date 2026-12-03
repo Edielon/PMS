@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Hand-written MSPDI sample for PMS tests (MS Project templates design §9).
+     Written from Microsoft's Project 2007 XML reference, not saved by MS Project.
+     Replace / supplement with Hanny's real template once it arrives (design §11 item 1). -->
+<Project xmlns="http://schemas.microsoft.com/project/2007">
+  <Name>Retrofit pieces.xml</Name>
+  <Title>Retrofit pieces</Title>
+  <ScheduleFromStart>1</ScheduleFromStart>
+  <StartDate>2026-01-05T08:00:00</StartDate>
+  <CalendarUID>1</CalendarUID>
+  <MinutesPerDay>480</MinutesPerDay>
+  <MinutesPerWeek>2400</MinutesPerWeek>
+  <ExtendedAttributes>
+    <ExtendedAttribute>
+      <FieldID>188743731</FieldID>
+      <FieldName>Text1</FieldName>
+      <Alias>Trade</Alias>
+    </ExtendedAttribute>
+  </ExtendedAttributes>
+  <Calendars>
+    <Calendar>
+      <UID>1</UID>
+      <Name>Standard</Name>
+      <IsBaseCalendar>1</IsBaseCalendar>
+      <BaseCalendarUID>-1</BaseCalendarUID>
+      <WeekDays>
+        <WeekDay><DayType>1</DayType><DayWorking>0</DayWorking></WeekDay>
+        <WeekDay><DayType>2</DayType><DayWorking>1</DayWorking></WeekDay>
+        <WeekDay><DayType>3</DayType><DayWorking>1</DayWorking></WeekDay>
+        <WeekDay><DayType>4</DayType><DayWorking>1</DayWorking></WeekDay>
+        <WeekDay><DayType>5</DayType><DayWorking>1</DayWorking></WeekDay>
+        <WeekDay><DayType>6</DayType><DayWorking>1</DayWorking></WeekDay>
+        <WeekDay><DayType>7</DayType><DayWorking>0</DayWorking></WeekDay>
+      </WeekDays>
+      <Exceptions>
+        <Exception>
+          <TimePeriod><FromDate>2026-01-09T00:00:00</FromDate><ToDate>2026-01-09T23:59:00</ToDate></TimePeriod>
+          <Name>Holiday</Name>
+          <DayWorking>0</DayWorking>
+        </Exception>
+      </Exceptions>
+    </Calendar>
+  </Calendars>
+  <Tasks>
+    <Task><UID>0</UID><ID>0</ID><Name>Retrofit pieces</Name><OutlineLevel>0</OutlineLevel><OutlineNumber>0</OutlineNumber><Summary>1</Summary></Task>
+
+    <Task><UID>1</UID><ID>1</ID><Name>Column jacketing</Name><WBS>1</WBS><OutlineNumber>1</OutlineNumber><OutlineLevel>1</OutlineLevel><Summary>1</Summary></Task>
+    <Task><UID>2</UID><ID>2</ID><Name>Prepare</Name><WBS>1.1</WBS><OutlineNumber>1.1</OutlineNumber><OutlineLevel>2</OutlineLevel><Summary>1</Summary></Task>
+    <Task>
+      <UID>3</UID><ID>3</ID><Name>Chip concrete cover</Name><OutlineNumber>1.1.1</OutlineNumber><OutlineLevel>3</OutlineLevel>
+      <Summary>0</Summary><Milestone>0</Milestone><Duration>PT16H0M0S</Duration><DurationFormat>7</DurationFormat>
+      <ConstraintType>0</ConstraintType>
+      <ExtendedAttribute><FieldID>188743731</FieldID><Value>Mason</Value></ExtendedAttribute>
+    </Task>
+    <Task>
+      <UID>4</UID><ID>4</ID><Name>Clean rebar</Name><OutlineNumber>1.1.2</OutlineNumber><OutlineLevel>3</OutlineLevel>
+      <Summary>0</Summary><Duration>PT12H0M0S</Duration><DurationFormat>7</DurationFormat>
+      <PredecessorLink><PredecessorUID>3</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+    <Task>
+      <UID>5</UID><ID>5</ID><Name>Install jacket rebar</Name><OutlineNumber>1.2</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Duration>PT24H0M0S</Duration><DurationFormat>7</DurationFormat>
+      <PredecessorLink><PredecessorUID>4</PredecessorUID><Type>3</Type><CrossProject>0</CrossProject><LinkLag>4800</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+    <Task>
+      <UID>6</UID><ID>6</ID><Name>Formwork</Name><OutlineNumber>1.3</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Duration>PT16H0M0S</Duration><DurationFormat>7</DurationFormat>
+      <PredecessorLink><PredecessorUID>5</PredecessorUID><Type>0</Type><CrossProject>0</CrossProject><LinkLag>2400</LinkLag><LagFormat>5</LagFormat></PredecessorLink>
+      <PredecessorLink><PredecessorUID>2</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+    <Task>
+      <UID>7</UID><ID>7</ID><Name>Pour jacket</Name><OutlineNumber>1.4</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Duration>PT8H0M0S</Duration><DurationFormat>7</DurationFormat>
+      <ConstraintType>4</ConstraintType><ConstraintDate>2026-01-12T08:00:00</ConstraintDate>
+      <PredecessorLink><PredecessorUID>6</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>-4800</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+    <Task>
+      <UID>8</UID><ID>8</ID><Name>Cure</Name><OutlineNumber>1.5</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Duration>PT72H0M0S</Duration><DurationFormat>8</DurationFormat>
+      <ConstraintType>7</ConstraintType><ConstraintDate>2026-01-23T17:00:00</ConstraintDate>
+      <PredecessorLink><PredecessorUID>7</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>14400</LinkLag><LagFormat>8</LagFormat></PredecessorLink>
+    </Task>
+    <Task>
+      <UID>9</UID><ID>9</ID><Name>Jacket complete</Name><OutlineNumber>1.6</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Milestone>1</Milestone><Duration>PT0H0M0S</Duration><DurationFormat>7</DurationFormat>
+      <ConstraintType>3</ConstraintType><ConstraintDate>2026-01-26T17:00:00</ConstraintDate>
+      <PredecessorLink><PredecessorUID>8</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+
+    <Task>
+      <UID>10</UID><ID>10</ID><Name>Wall strengthening</Name><OutlineNumber>2</OutlineNumber><OutlineLevel>1</OutlineLevel><Summary>1</Summary>
+      <PredecessorLink><PredecessorUID>17</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+    <Task>
+      <UID>11</UID><ID>11</ID><Name>Drill anchors</Name><OutlineNumber>2.1</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Duration>PT40H0M0S</Duration><DurationFormat>7</DurationFormat>
+      <ConstraintType>5</ConstraintType><ConstraintDate>2026-01-19T08:00:00</ConstraintDate>
+      <PredecessorLink><PredecessorUID>1</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+    <Task>
+      <UID>12</UID><ID>12</ID><Name>Epoxy injection</Name><OutlineNumber>2.2</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Manual>1</Manual><Duration>PT24H0M0S</Duration><DurationFormat>7</DurationFormat>
+      <ConstraintType>6</ConstraintType><ConstraintDate>2026-01-30T17:00:00</ConstraintDate>
+      <PredecessorLink><PredecessorUID>11</PredecessorUID><Type>2</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+      <PredecessorLink><PredecessorUID>5</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+    <Task>
+      <UID>13</UID><ID>13</ID><Name>Wall QA</Name><OutlineNumber>2.3</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Duration>PT8H0M0S</Duration><DurationFormat>7</DurationFormat><PercentComplete>50</PercentComplete>
+      <ConstraintType>2</ConstraintType><ConstraintDate>2026-02-02T08:00:00</ConstraintDate>
+      <PredecessorLink><PredecessorUID>12</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+      <PredecessorLink><PredecessorUID>900</PredecessorUID><Type>1</Type><CrossProject>1</CrossProject><CrossProjectName>Other.mpp\5</CrossProjectName><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+    <Task>
+      <UID>14</UID><ID>14</ID><Name>Old method</Name><OutlineNumber>2.4</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Active>0</Active><Duration>PT8H0M0S</Duration><DurationFormat>7</DurationFormat>
+    </Task>
+    <Task>
+      <UID>15</UID><ID>15</ID><Name>Sign-off</Name><OutlineNumber>2.5</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Milestone>1</Milestone><Duration>PT0H0M0S</Duration><DurationFormat>7</DurationFormat>
+      <ConstraintType>3</ConstraintType><ConstraintDate>2026-02-03T17:00:00</ConstraintDate>
+      <PredecessorLink><PredecessorUID>13</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+    <Task>
+      <UID>16</UID><ID>16</ID><Name>Clean up</Name><OutlineNumber>2.6</OutlineNumber><OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary><Duration>PT8H0M0S</Duration><DurationFormat>7</DurationFormat>
+      <ConstraintType>1</ConstraintType>
+      <PredecessorLink><PredecessorUID>13</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
+    </Task>
+
+    <Task>
+      <UID>17</UID><ID>17</ID><Name>Site access check</Name><OutlineNumber>3</OutlineNumber><OutlineLevel>1</OutlineLevel>
+      <Summary>0</Summary><Duration>PT8H0M0S</Duration><DurationFormat>7</DurationFormat>
+    </Task>
+  </Tasks>
+</Project>
