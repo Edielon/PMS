@@ -53,8 +53,9 @@ import {
   useApp,
 } from '../components/ui';
 import { RecLink } from './Dashboard';
-import { syncPlannedDates, approveBaseline as approveBaselineDb, predText } from '../lib/cpm/sync';
+import { syncPlannedDates, approveBaseline as approveBaselineDb, predText, lagText } from '../lib/cpm/sync';
 import { convertLegacyActivities } from '../lib/cpm/migrate';
+import { CONSTRAINT_TYPES, constraintOf } from '../lib/cpm/cpm';
 import { ScheduleSettings } from './schedule/ScheduleSettings';
 import { Validation } from './schedule/Validation';
 import { FragnetLibrary } from './schedule/FragnetLibrary';
@@ -134,6 +135,20 @@ export function activityFields(C, editingId) {
       ),
     },
     {
+      k: 'cType',
+      label: 'Date constraint',
+      type: 'select',
+      placeholder: 'None (as soon as possible)',
+      options: Object.entries(CONSTRAINT_TYPES).map(([v, l]) => ({ v, l })),
+      hint: 'Use only when a date is fixed by the client or a permit. "No later than" and "must" dates can make float negative.',
+    },
+    {
+      k: 'cDate',
+      label: 'Constraint date',
+      type: 'date',
+      show: (v) => !!v.cType && v.cType !== 'ALAP',
+    },
+    {
       k: 'ms',
       label: 'This activity is a milestone',
       type: 'checkbox',
@@ -141,7 +156,9 @@ export function activityFields(C, editingId) {
   ];
 }
 export const cleanPreds = (rows = []) =>
-  rows.map((r) => ({ activityId: r.activityId, type: r.type === 'SS' ? 'SS' : 'FS', lagWd: Number(r.lagWd) || 0 }));
+  rows.map((r) => ({ activityId: r.activityId, type: ['SS', 'FF', 'SF'].includes(r.type) ? r.type : 'FS', lagWd: Number(r.lagWd) || 0 }));
+/** Form fields cType/cDate → activity.constraint (null when none). */
+export const cleanConstraint = (v) => (v.cType ? { type: v.cType, date: v.cType === 'ALAP' ? null : v.cDate } : null);
 export const validateActivity = (v) => {
   const e = {};
   const d = Number(v.durationWd);
@@ -151,6 +168,7 @@ export const validateActivity = (v) => {
   else if (!v.ms && d === 0) e.durationWd = 'A duration of 0 makes this a milestone. Tick the milestone box or enter at least 1 day.';
   const pe = predecessorError(v.predecessors, v.id);
   if (pe) e.predecessors = pe;
+  if (v.cType && v.cType !== 'ALAP' && !v.cDate) e.cDate = 'Enter the constraint date, or set the constraint to "None".';
   return e;
 };
 export function SchedulePage() {
@@ -227,6 +245,7 @@ export function SchedulePage() {
           actual: 0,
           durationWd: Number(v.durationWd),
           predecessors: cleanPreds(v.predecessors),
+          constraint: cleanConstraint(v),
           pred: (v.predecessors[0] || {}).activityId || '',
           dep: (v.predecessors[0] || {}).type || 'FS',
           percentComplete: 0,
@@ -249,6 +268,8 @@ export function SchedulePage() {
           assignee: v.assignee,
           durationWd: Number(v.durationWd),
           predecessors: cleanPreds(v.predecessors),
+          constraint: cleanConstraint(v),
+          startNoEarlierThan: null, // replaced by the constraint field
           pred: (v.predecessors[0] || {}).activityId || '',
           dep: (v.predecessors[0] || {}).type || 'FS',
           ms: !!v.ms,
@@ -619,6 +640,8 @@ export function SchedulePage() {
                 assignee: a.assignee,
                 durationWd: a.durationWd,
                 predecessors: (a.predecessors || []).map((x) => ({ ...x })),
+                cType: (constraintOf(a) || {}).type || '',
+                cDate: (constraintOf(a) || {}).date || '',
                 ms: a.ms,
                 id: a.id,
               },
@@ -638,14 +661,17 @@ export function SchedulePage() {
         submitLabel={form && form.mode === 'add' ? 'Add to schedule' : 'Save changes'}
       />
       {progress && <ProgressModal C={C} initId={progress.id} onClose={() => setProgress(null)} />}
-      <GeneratorWizard
-        open={wizard}
-        onClose={() => setWizard(false)}
-        onDone={(r) => {
-          setWizard(false);
-          nav('schedule', { genReport: r });
-        }}
-      />
+      {/* Mounted only while open, so it reads the library as saved now (imports and rate edits). */}
+      {wizard && (
+        <GeneratorWizard
+          open
+          onClose={() => setWizard(false)}
+          onDone={(r) => {
+            setWizard(false);
+            nav('schedule', { genReport: r });
+          }}
+        />
+      )}
       <GenerationReport report={genReport} onClose={() => setGenReport(null)} />
       <ScheduleSettings open={settings} onClose={() => setSettings(false)} P={P} update={update} log={log} toast={toast} guard={guard} />
     </div>
@@ -978,7 +1004,11 @@ export function ActivityPanel({ id, onClose, onEdit }) {
               ['Remaining duration', r ? `${r.remainingWd} working days` : `${a.remaining} days`],
               [
                 'Predecessors',
-                preds.length ? preds.map((p) => `${p.activityId} ${p.act ? p.act.name : '(missing)'} ${p.type}+${p.lagWd}`).join('; ') : 'None',
+                preds.length ? preds.map((p) => `${p.activityId} ${p.act ? p.act.name : '(missing)'} ${p.type}${lagText(p.lagWd)}`).join('; ') : 'None',
+              ],
+              [
+                'Date constraint',
+                constraintOf(a) ? `${CONSTRAINT_TYPES[constraintOf(a).type] || constraintOf(a).type}${constraintOf(a).date ? `, ${fmtD(constraintOf(a).date)}` : ''}` : 'None (as soon as possible)',
               ],
               ['Successors', succ.length ? succ.map((s) => s.id).join(', ') : 'None'],
               ['Early start / finish (ES / EF)', r ? `${fmtD(r.esDate)} to ${fmtD(r.efDate)}` : 'Not calculated'],
@@ -1402,10 +1432,13 @@ export function Gantt({ C, rows, onOpen }) {
                 (a.predecessors || []).map((l) => {
                   const p = C.actById[l.activityId];
                   if (!p || idx[p.id] == null) return null;
-                  const ss = l.type === 'SS';
+                  // Arrow leaves the predecessor's start (SS, SF) or finish (FS, FF) and enters the
+                  // successor's start (FS, SS) or finish (FF, SF).
+                  const ss = l.type === 'SS' || l.type === 'SF';
+                  const toFinish = l.type === 'FF' || l.type === 'SF';
                   const x1 = x(ss ? fs(p) : ff(p)) + (ss || p.ms ? 0 : dayW),
                     y1 = idx[p.id] * H + H / 2,
-                    x2 = x(fs(a)),
+                    x2 = toFinish ? x(ff(a)) + (a.ms ? 0 : dayW) : x(fs(a)),
                     y2 = idx[a.id] * H + H / 2;
                   const mx = x1 + 6;
                   const crit = a.isCritical && p.isCritical;

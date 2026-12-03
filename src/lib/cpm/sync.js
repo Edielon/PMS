@@ -37,4 +37,6 @@ export function approveBaseline(db, pid, { date, by, rd = null }) {
 }
 
 /** Predecessor list as text, e.g. "A-010 FS+0; A-011 SS+2" (main brief §6.5 form). */
-export const predText = (preds = []) => preds.map((p) => `${p.activityId} ${p.type}+${p.lagWd || 0}`).join('; ');
+/** "A-1 FS+2"; a lead shows as "A-1 FS-2". */
+export const lagText = (lag) => (Number(lag) < 0 ? `${Number(lag)}` : `+${Number(lag) || 0}`);
+export const predText = (preds = []) => preds.map((p) => `${p.activityId} ${p.type}${lagText(p.lagWd)}`).join('; ');

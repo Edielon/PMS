@@ -1,9 +1,11 @@
-/* PMS — predecessor list editor: rows of (activity, FS/SS, lag in working days). */
+/* PMS — predecessor list editor: rows of (activity, FS/SS/FF/SF, lag in working days; negative = lead). */
 import { Btn, IconBtn, Select, Input } from '../../components/ui';
 
 export const LINK_TYPES = [
   { v: 'FS', l: 'Finish-to-start (FS)' },
   { v: 'SS', l: 'Start-to-start (SS)' },
+  { v: 'FF', l: 'Finish-to-finish (FF)' },
+  { v: 'SF', l: 'Start-to-finish (SF)' },
 ];
 
 export function PredecessorEditor({ value, onChange, options, err }) {
@@ -17,7 +19,7 @@ export function PredecessorEditor({ value, onChange, options, err }) {
         <div key={i} className="grid grid-cols-[1fr_auto_6rem_auto] gap-2 items-end">
           <Select label={`Predecessor ${i + 1}`} value={r.activityId} onChange={(x) => set(i, { activityId: x })} options={options} placeholder="Select…" />
           <Select label="Link" value={r.type} onChange={(x) => set(i, { type: x })} options={LINK_TYPES} />
-          <Input label="Lag (wd)" type="number" min={0} step={1} value={r.lagWd} onChange={(x) => set(i, { lagWd: x === '' ? '' : Number(x) })} />
+          <Input label="Lag (wd)" type="number" step={1} title="Working days. Use a negative number for a lead." value={r.lagWd} onChange={(x) => set(i, { lagWd: x === '' ? '' : Number(x) })} />
           <IconBtn icon="Trash2" label={`Remove predecessor ${i + 1}`} onClick={() => onChange(rows.filter((_, j) => j !== i))} />
         </div>
       ))}
@@ -37,9 +39,9 @@ export function predecessorError(rows = [], selfId) {
     if (r.activityId === selfId) return `Predecessor ${i + 1}: an activity cannot depend on itself. Choose another activity.`;
     if (seen.has(r.activityId)) return `Predecessor ${i + 1}: ${r.activityId} is listed twice. Remove one row.`;
     seen.add(r.activityId);
-    if (!['FS', 'SS'].includes(r.type)) return `Predecessor ${i + 1}: use FS or SS. FF/SF links are not supported.`;
-    if (!Number.isInteger(Number(r.lagWd)) || Number(r.lagWd) < 0 || r.lagWd === '')
-      return `Predecessor ${i + 1}: enter the lag as a whole number of working days, 0 or more.`;
+    if (!LINK_TYPES.some((t) => t.v === r.type)) return `Predecessor ${i + 1}: choose a link type (FS, SS, FF or SF).`;
+    if (!Number.isInteger(Number(r.lagWd)) || r.lagWd === '')
+      return `Predecessor ${i + 1}: enter the lag as a whole number of working days (negative for a lead, e.g. -2).`;
   }
   return '';
 }

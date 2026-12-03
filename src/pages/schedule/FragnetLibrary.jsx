@@ -8,11 +8,23 @@ import { Btn, Card, Chip, FormModal, Icon, Notice, SearchBox, useApp } from '../
 import { loadLibrary, saveLibrary, resetLibrary, editRate, markReviewed } from '../../lib/fragnets/library';
 import { rangeWarning } from '../../lib/fragnets/regenerate';
 import seedJson from '../../data/pms_fragnets_v0.1.json';
+import { isTemplate, setPieceOptions, setCrossLinkScope, SCOPES, REPEATS } from '../../lib/fragnets/templates';
+import { crossLinkId } from '../../lib/fragnets/links';
+import { lagText } from '../../lib/cpm/sync';
+import { CONSTRAINT_TYPES } from '../../lib/cpm/cpm';
+import { TemplateImport } from './TemplateImport';
 
 export const DRAFT_TEXT = 'Draft rates – not yet reviewed';
 export const LIB_EDITORS = ['admin', 'pm'];
 
 export function DraftBadge({ f }) {
+  if (isTemplate(f))
+    return (
+      <Chip tone="blue">
+        <Icon n="FileCode2" s={12} />
+        From MS Project: {f.source.file}
+      </Chip>
+    );
   if (f.reviewed)
     return (
       <Chip tone="blue">
@@ -40,6 +52,7 @@ export function FragnetLibrary() {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState({});
   const [edit, setEdit] = useState(null);
+  const [opts, setOpts] = useState(null);
   const canEdit = LIB_EDITORS.includes(session.role);
   const isAdmin = session.role === 'admin';
   const commit = (next) => {
@@ -53,7 +66,26 @@ export function FragnetLibrary() {
         (out[f.category] = out[f.category] || []).push(f);
     return out;
   }, [lib, q]);
-  const reviewed = lib.fragnets.filter((f) => f.reviewed).length;
+  const drafts = lib.fragnets.filter((f) => !isTemplate(f));
+  const reviewed = drafts.filter((f) => f.reviewed).length;
+  const templates = lib.fragnets.length - drafts.length;
+  const saveOpts = (v) => {
+    const f = opts;
+    const chain = v.chainFrom ? { from: v.chainFrom, to: v.chainTo, type: v.chainType || 'FS', lagWd: Number(v.chainLag) || 0 } : null;
+    const r = setPieceOptions(lib, f.id, { repeatPer: v.repeatPer, levelChain: chain }, { by: user.name, at: rd });
+    if (!r.ok) {
+      toast('error', r.error);
+      return;
+    }
+    commit(r.lib);
+    log('Template piece options changed', 'Schedule', f.id, `repeats per ${f.repeatPer}`, `repeats per ${v.repeatPer}${chain ? `, chain ${chain.from} → ${chain.to}` : ''}`);
+    toast('success', `Saved ${f.id}. Library is now version ${r.lib.current}.`);
+    setOpts(null);
+  };
+  const setScope = (l, scope) => {
+    commit(setCrossLinkScope(lib, crossLinkId(l), scope));
+    log('Cross-link scope changed', 'Schedule', crossLinkId(l), l.scope || 'all instances', scope);
+  };
 
   const saveEdit = (v) => {
     const { f, a } = edit;
@@ -78,7 +110,7 @@ export function FragnetLibrary() {
   const reset = async () => {
     const ok = await confirm({
       title: 'Reset the fragnet library?',
-      message: 'This restores library v0.1 from the file and removes every rate edit and review mark made in this browser. It cannot be undone.',
+      message: 'This restores library v0.1 from the file and removes every rate edit, review mark and imported MS Project template in this browser. It cannot be undone.',
       ok: 'Reset library',
       danger: true,
     });
@@ -91,7 +123,8 @@ export function FragnetLibrary() {
   return (
     <div className="space-y-4">
       <Notice tone="orange" icon="TriangleAlert">
-        <strong>{lib.name} {lib.current}.</strong> {lib.status} {reviewed} of {lib.fragnets.length} fragnets reviewed.
+        <strong>{lib.name} {lib.current}.</strong> {lib.status} {reviewed} of {drafts.length} draft fragnets reviewed.
+        {templates > 0 && ` ${templates} piece${templates > 1 ? 's' : ''} imported from MS Project templates.`}
       </Notice>
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={q} onChange={setQ} placeholder="Search fragnets or activities" label="Search fragnets" className="w-full sm:w-72" />
@@ -99,6 +132,7 @@ export function FragnetLibrary() {
           Duration = ceil(quantity ÷ (rate × crews)), minimum 1 working day. Crew-day = 8 working hours. Range warning outside 0.6×–1.5× of the library
           rate.
         </span>
+        {canEdit && <TemplateImport lib={lib} onSave={commit} />}
         {isAdmin && (
           <Btn v="danger" size="sm" icon="RotateCcw" onClick={reset} className="ml-auto">
             Reset library
@@ -124,7 +158,7 @@ export function FragnetLibrary() {
                   <span className="font-semibold text-navy">{f.id}</span>
                   <span>{f.name}</span>
                   <span className="text-xs text-sub">
-                    {f.activities.length} activities · repeats per {f.repeatPer}
+                    {f.activities.length} {f.activities.length === 1 ? 'activity' : 'activities'} · repeats per {f.repeatPer}
                   </span>
                   <span className="ml-auto">
                     <DraftBadge f={f} />
@@ -150,7 +184,24 @@ export function FragnetLibrary() {
                             return (
                               <tr key={a.code} className="border-t border-line align-top">
                                 <td className="px-2 py-1.5 font-semibold">{a.code}</td>
-                                <td className="px-2 py-1.5">{a.name}</td>
+                                <td className="px-2 py-1.5">
+                                  {a.name}
+                                  {a.group && <div className="text-xs text-sub">Group: {a.group}</div>}
+                                  {a.constraint && (
+                                    <div className="text-xs text-sub">
+                                      {CONSTRAINT_TYPES[a.constraint.type]}
+                                      {a.constraint.offsetWd != null ? `: working day ${a.constraint.offsetWd} from the project start` : ''}
+                                    </div>
+                                  )}
+                                  {a.customFields && Object.keys(a.customFields).length > 0 && (
+                                    <div className="text-xs text-sub">
+                                      {Object.entries(a.customFields)
+                                        .map(([k, v]) => `${k}: ${v}`)
+                                        .join(' · ')}
+                                    </div>
+                                  )}
+                                  {a.userEdited && isTemplate(f) && <div className="text-xs text-brand">Duration edited in PMS (kept on re-read)</div>}
+                                </td>
                                 <td className="px-2 py-1.5 whitespace-nowrap">
                                   {a.mode === 'rate' ? (
                                     <>
@@ -170,7 +221,7 @@ export function FragnetLibrary() {
                                 </td>
                                 <td className="px-2 py-1.5 text-xs">{a.crew || '—'}</td>
                                 <td className="px-2 py-1.5 text-xs whitespace-nowrap">
-                                  {(a.predecessors || []).map((p) => `${p.activity} ${p.type}+${p.lagWd}`).join('; ') || '—'}
+                                  {(a.predecessors || []).map((p) => `${p.activity} ${p.type}${lagText(p.lagWd)}`).join('; ') || '—'}
                                 </td>
                                 <td className="px-2 py-1.5">
                                   {canEdit && (
@@ -187,7 +238,8 @@ export function FragnetLibrary() {
                     </div>
                     {f.levelChain && (
                       <p className="text-sm">
-                        <strong>Level chain:</strong> {f.levelChain.from} on level n → {f.levelChain.to} on level n+1, {f.levelChain.type}+{f.levelChain.lagWd}
+                        <strong>Level chain:</strong> {f.levelChain.from} on level n → {f.levelChain.to} on level n+1, {f.levelChain.type}
+                        {lagText(f.levelChain.lagWd)}
                       </p>
                     )}
                     {links.length > 0 && (
@@ -196,19 +248,41 @@ export function FragnetLibrary() {
                         <ul className="list-disc ml-5">
                           {links.map((l) => (
                             <li key={`${l.from}>${l.to}`}>
-                              {l.from} → {l.to} ({l.type}+{l.lagWd}
-                              {l.scope ? `, ${l.scope}` : ''}){l.note ? ` — ${l.note}` : ''}
+                              {l.from} → {l.to} ({l.type}
+                              {lagText(l.lagWd)}
+                              {l.scope && !(canEdit && l.source === 'msproject') ? `, ${l.scope}` : ''}){l.note ? ` — ${l.note}` : ''}
+                              {canEdit && l.source === 'msproject' && (
+                                <select
+                                  className="ml-2 rounded border border-line px-1 py-0.5 text-xs"
+                                  aria-label={`Scope of ${l.from} → ${l.to}`}
+                                  value={l.scope || 'all instances'}
+                                  onChange={(e) => setScope(l, e.target.value)}
+                                >
+                                  {SCOPES.map((x) => (
+                                    <option key={x} value={x}>
+                                      {x}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
                             </li>
                           ))}
                         </ul>
                       </div>
                     )}
                     {f.notes && <Notice tone="blue">{f.notes}</Notice>}
-                    {canEdit && !f.reviewed && (
-                      <Btn size="sm" icon="BadgeCheck" onClick={() => review(f)}>
-                        Mark reviewed
-                      </Btn>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {canEdit && isTemplate(f) && (
+                        <Btn size="sm" icon="Settings2" onClick={() => setOpts(f)}>
+                          Repeats and level chain
+                        </Btn>
+                      )}
+                      {canEdit && !f.reviewed && (
+                        <Btn size="sm" icon="BadgeCheck" onClick={() => review(f)}>
+                          Mark reviewed
+                        </Btn>
+                      )}
+                    </div>
                   </div>
                 )}
               </Card>
@@ -216,6 +290,44 @@ export function FragnetLibrary() {
           })}
         </section>
       ))}
+      {opts && (
+        <FormModal
+          open
+          onClose={() => setOpts(null)}
+          title={`${opts.id}: repeats and level chain`}
+          icon="Settings2"
+          intro={<p className="text-sm text-sub">MS Project templates don't say how a piece repeats. Set it here; re-reading the template keeps it.</p>}
+          fields={[
+            { k: 'repeatPer', label: 'Repeats per', type: 'select', req: true, options: REPEATS.map((v) => ({ v, l: v })) },
+            {
+              k: 'chainFrom',
+              label: 'Level chain: activity on level n',
+              type: 'select',
+              placeholder: 'No level chain',
+              options: opts.activities.map((a) => ({ v: a.code, l: `${a.code} ${a.name}` })),
+              hint: 'Links this activity on each level to an activity on the level above.',
+            },
+            { k: 'chainTo', label: 'Activity on level n+1', type: 'select', req: true, show: (v) => !!v.chainFrom, options: opts.activities.map((a) => ({ v: a.code, l: `${a.code} ${a.name}` })) },
+            { k: 'chainType', label: 'Link', type: 'select', show: (v) => !!v.chainFrom, options: ['FS', 'SS', 'FF', 'SF'].map((v) => ({ v, l: v })) },
+            { k: 'chainLag', label: 'Lag (working days)', type: 'number', step: 1, show: (v) => !!v.chainFrom },
+          ]}
+          initial={{
+            repeatPer: opts.repeatPer,
+            chainFrom: opts.levelChain ? opts.levelChain.from : '',
+            chainTo: opts.levelChain ? opts.levelChain.to : '',
+            chainType: opts.levelChain ? opts.levelChain.type : 'FS',
+            chainLag: opts.levelChain ? opts.levelChain.lagWd : 0,
+          }}
+          validate={(v) => {
+            const e = {};
+            if (v.chainFrom && v.repeatPer === 'project') e.repeatPer = 'A level chain needs the piece to repeat per level. Choose "level" or "level or area".';
+            if (v.chainFrom && !Number.isInteger(Number(v.chainLag))) e.chainLag = 'Enter a whole number of working days (negative for a lead).';
+            return e;
+          }}
+          onSubmit={saveOpts}
+          submitLabel="Save as new version"
+        />
+      )}
       {edit && (
         <FormModal
           open

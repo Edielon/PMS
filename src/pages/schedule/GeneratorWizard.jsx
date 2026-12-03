@@ -13,6 +13,8 @@ import { createGeneratedProject } from '../../lib/fragnets/project';
 import { computeCPM } from '../../lib/cpm/cpm';
 import { makeCalendar } from '../../lib/cpm/calendar';
 import { DraftBadge, DRAFT_TEXT } from './FragnetLibrary';
+import { isTemplate } from '../../lib/fragnets/templates';
+import { lagText } from '../../lib/cpm/sync';
 
 const STEPS = ['Project and levels', 'Fragnets', 'Instances', 'Quantities and crews', 'Preview', 'Generate'];
 const DAYS = [
@@ -183,7 +185,7 @@ export function GeneratorWizard({ open, onClose, onDone }) {
                     <span>
                       <span className="font-semibold">{f.id}</span> {f.name}
                       <span className="block text-xs text-sub">
-                        {f.activities.length} activities · repeats per {f.repeatPer} {f.reviewed ? '· reviewed' : '· draft rates'}
+                        {f.activities.length} activities · repeats per {f.repeatPer} {isTemplate(f) ? `· from MS Project (${f.source.file})` : f.reviewed ? '· reviewed' : '· draft rates'}
                       </span>
                     </span>
                   </label>
@@ -383,7 +385,8 @@ export function GeneratorWizard({ open, onClose, onDone }) {
                         onChange={() => setOff(off.includes(id) ? off.filter((x) => x !== id) : [...off, id])}
                       />
                       <span>
-                        {l.from} → {l.to} ({l.type}+{l.lagWd}
+                        {l.from} → {l.to} ({l.type}
+                        {lagText(l.lagWd)}
                         {l.scope ? `, ${l.scope}` : ''}){skip ? ` — skipped: ${skip.reason}` : l.note ? ` — ${l.note}` : ''}
                       </span>
                     </label>
